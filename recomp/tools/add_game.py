@@ -263,7 +263,9 @@ def main():
     parser.add_argument("--console", action="append", default=[], help="a console folder to put the game in, and to read its runs from")
     parser.add_argument("--fifo-breakpoints", action="store_true", help="for games that keep several frames in the FIFO; remembered")
     parser.add_argument("--scale", help="the picture's size against the Wii's for this game, such as 3/2, or default; remembered")
-    parser.add_argument("--no-pack", action="store_true", help="build the native code but don't pack a disc image")
+    parser.add_argument("--direct-input", dest="direct_input", action="store_true", default=None, help="read the keyboard and controllers directly instead of running the game's Bluetooth stack; remembered")
+    parser.add_argument("--virtual-input", dest="direct_input", action="store_false", help="run the game's own Wii Remote code on a virtual Bluetooth chip (the default); remembered")
+    parser.add_argument("--no-pack",  action="store_true", help="build the native code but don't pack a disc image")
     parser.add_argument("--jobs", type=int, default=os.cpu_count(), help="compiles at once")
     parser.add_argument("--nand", help="a Wii storage folder the title is installed in, for a channel")
     options = parser.parse_args()
@@ -284,6 +286,8 @@ def main():
         check_disc(disc)
         code, key = game_id(disc), title_key(disc)
     settings["fifo_breakpoints"] = settings.get("fifo_breakpoints", False) or options.fifo_breakpoints
+    if options.direct_input is not None:
+        settings["direct_input"] = options.direct_input
     if options.scale == "default":
         settings.pop("scale", None)
     elif options.scale:
@@ -306,7 +310,7 @@ def main():
     run("build the console", [sys.executable, str(RECOMP / "translate/build_file.py"), str(CONSOLE_BUILD)])
     run("compile the console", ["ninja", "-j", str(options.jobs), PROGRAM], cwd=CONSOLE_BUILD)
     # A GameCube game reads its controllers through the serial interface, not Bluetooth.
-    bluetooth = [] if discs.is_gamecube_folder(disc) else ["--virtual-bluetooth"]
+    bluetooth = [] if discs.is_gamecube_folder(disc) or settings.get("direct_input") else ["--virtual-bluetooth"]
     emit = [sys.executable, str(RECOMP / "translate/emit.py"), str(disc / "sys/main.dol"), str(build / "generated"),
             "--all-code", *bluetooth, "--profile", str(profile)]
     emit += ["--fifo-breakpoints"] if settings["fifo_breakpoints"] else []
