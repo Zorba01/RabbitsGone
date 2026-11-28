@@ -28,7 +28,7 @@ or in any release. Developed by **Zorba01**.
 - Resizable windows, fullscreen, screen shapes 4:3, 16:9 and Fill.
 - An in-game settings menu (F10) that applies changes at once.
 - Keyboard, mouse and gamepad (SDL3) controls with a simulated Wii Remote and Nunchuk.
-- An optional Enhanced Pack of textures upscaled on your own computer from your own disc.
+- Sharper pictures: picture size up to 6x the Wii's (about 4K), anti-aliasing and anisotropic filtering.
 - A button that adds the game to Steam with original artwork.
 
 ## Requirements
@@ -82,18 +82,17 @@ see [docs/controls.md](docs/controls.md).
 Picture size (resolution scale), screen shape, vertical sync, fullscreen, shader cache,
 volume, audio buffer (60 to 400 ms: raise it if the sound crackles), the frame rate
 counter, the remote's attachment (Nunchuk or Classic Controller), save backups (the
-newest 10 are kept) and the Enhanced Pack. They are saved in `launcher-settings.ini`
+newest 10 are kept), anti-aliasing and texture sharpness. They are saved in `launcher-settings.ini`
 beside the program. Logs go to `logs\`.
 
 Press **F10**, **F1** or **Esc** while playing to open the settings menu inside the game
 window. Settings marked with * apply the next start; the rest apply at once.
 
-## Enhanced Pack
+## Picture quality
 
-An optional pack of textures upscaled to 1080p or 4K, made on your computer from your own
-disc. The launcher reads the pictures from the disc, shows how many there are and how
-big the pack will be, and builds it with a progress bar. The pack is never part of the
-repository or a release. How it works: [docs/enhanced-pack.md](docs/enhanced-pack.md).
+- **Picture size:** 1x to 6x the Wii's 640x480. 6x is about 4K; it needs a strong graphics card.
+- **Anti-aliasing (2x, 4x):** the game is drawn larger and shrunk to the window, which smooths edges. It raises the picture size up to the 6x limit.
+- **Texture sharpness (2x to 16x):** anisotropic filtering for textures seen at a slant, such as floors. Pictures without mipmaps, like the opening logo and the videos, are left alone because forcing it there breaks them.
 
 ## Steam
 
@@ -120,7 +119,7 @@ Releases: [docs/releasing.md](docs/releasing.md).
 ## Roadmap
 
 - Linux and Android: [docs/platforms.md](docs/platforms.md).
-- Cutscene (Bink video) replacement for the Enhanced Pack.
+- A faster anti-aliasing pass (FXAA or MSAA) than drawing larger.
 - Fixing the remaining graphics and audio glitches.
 
 See the [changelog](CHANGELOG.md) for what each version changed.

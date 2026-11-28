@@ -41,11 +41,20 @@ __attribute__((constructor)) static void choose_scale(void) {
   const char *asked = getenv("WII_RECOMP_SCALE");
   int numerator = 0, denominator = 1;
   if (!asked) return;
-  if (sscanf(asked, "%d/%d", &numerator, &denominator) < 1 || denominator < 1 || numerator < denominator || numerator > 4 * denominator) {
-    fprintf(stderr, "WII_RECOMP_SCALE=%s isn't a scale from 1 to 4, such as 2 or 5/2, so it stays at %d\n", asked, gx_scale_numerator);
+  if (sscanf(asked, "%d/%d", &numerator, &denominator) < 1 || denominator < 1 || numerator < denominator || numerator > 6 * denominator) {
+    fprintf(stderr, "WII_RECOMP_SCALE=%s isn't a scale from 1 to 6, such as 2 or 5/2, so it stays at %d\n", asked, gx_scale_numerator);
     return;
   }
   gx_scale_numerator = numerator, gx_scale_denominator = denominator;
+  // Anti-aliasing is supersampling: drawn larger, then shrunk to the window.
+  const char *aa = getenv("WII_RECOMP_AA");
+  int boost = aa && !strcmp(aa, "4x") ? 2 : aa && !strcmp(aa, "2x") ? 3 : 0;
+  if (boost) {
+    int factor_d = boost == 3 ? 2 : 1;
+    int n = numerator * boost, d = denominator * factor_d;
+    if (n > 6 * d) n = 6, d = 1;
+    gx_scale_numerator = n, gx_scale_denominator = d;
+  }
   scale_asked = 1;
 }
 

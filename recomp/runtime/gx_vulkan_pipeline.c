@@ -751,6 +751,15 @@ static VkSampler create_sampler(const GxSampling *sampling, int nearest_only) {
     info.anisotropyEnable = VK_TRUE;
     info.maxAnisotropy = wanted < vk.max_anisotropy ? wanted : vk.max_anisotropy;
   }
+  // A setting raises sharpness for textures that have mipmaps and filter; the logo and videos
+  // (single level, or nearest) are left alone, as forcing it there breaks them.
+  const char *forced = getenv("WII_RECOMP_ANISO");
+  int forced_level = forced ? atoi(forced) : 0;
+  if (forced_level > 1 && vk.max_anisotropy > 1 && !nearest_only && sampling->minify_linear && sampling->mip_mode != GX_MIP_NONE) {
+    float wanted = (float)forced_level;
+    info.anisotropyEnable = VK_TRUE;
+    info.maxAnisotropy = wanted < vk.max_anisotropy ? wanted : vk.max_anisotropy;
+  }
   VkSampler sampler;
   vk_check(vkCreateSampler(vk.device, &info, 0, &sampler), "creating a sampler");
   return sampler;

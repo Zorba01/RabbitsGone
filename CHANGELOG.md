@@ -2,6 +2,14 @@
 
 Every release is listed here, newest first. The version number is in `VERSION`.
 
+## 0.3.0
+
+- Picture size goes up to 6x the Wii's (about 4K).
+- New anti-aliasing setting (2x, 4x): the game is drawn larger and shrunk to the window.
+- New texture sharpness setting (anisotropic filtering, 2x to 16x). It skips pictures without mipmaps so the opening logo and videos stay right.
+- Both are in the launcher and the in-game menu.
+- The Enhanced Pack is removed from the launcher, settings and docs. Texture replacement stays only as a hidden developer hook.
+
 ## 0.2.12
 
 - Texture packs made for Dolphin work too: a picture is also looked up as `tex1_<w>x<h>_<hash>_<format>.png` by its xxHash64. docs/enhanced-pack.md lists what was found about existing packs (none for this game).

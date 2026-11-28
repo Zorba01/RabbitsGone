@@ -16,23 +16,23 @@
 enum { PANEL_W = 780, PANEL_H = 520, TAB_Y = 64, TAB_H = 36, ROW_Y = 124, ROW_H = 46, VALUE_X = 400, VALUE_W = 340, TABS = 4, MAX_ROWS = 7 };
 
 enum { TAB_GRAPHICS, TAB_AUDIO, TAB_CONTROLS, TAB_MISC };
-enum { I_SCALE, I_ASPECT, I_FULLSCREEN, I_VSYNC, I_FPS, I_PACK, I_VOLUME, I_BUFFER, I_ATTACH, I_SHAKE, I_CONTROLS_FILE, I_RESET, I_FOLDER, I_CLOSE };
+enum { I_SCALE, I_ASPECT, I_FULLSCREEN, I_VSYNC, I_FPS, I_AA, I_ANISO, I_VOLUME, I_BUFFER, I_ATTACH, I_SHAKE, I_CONTROLS_FILE, I_RESET, I_FOLDER, I_CLOSE };
 
 typedef struct { int id; const char *label; int restart; } Row;
 
 static const char *const tab_names[TABS] = {"Graphics", "Audio", "Controls", "Misc"};
 static const Row rows[TABS][MAX_ROWS] = {
-  {{I_SCALE, "Resolution scale", 1}, {I_ASPECT, "Screen shape", 1}, {I_FULLSCREEN, "Fullscreen", 0}, {I_VSYNC, "Vertical sync", 1}, {I_FPS, "Frame rate in the title", 0}, {I_PACK, "Enhanced Pack", 1}},
+  {{I_SCALE, "Resolution scale", 1}, {I_ASPECT, "Screen shape", 1}, {I_FULLSCREEN, "Fullscreen", 0}, {I_VSYNC, "Vertical sync", 1}, {I_FPS, "Frame rate in the title", 0}, {I_AA, "Anti-aliasing", 1}, {I_ANISO, "Texture sharpness (anisotropic)", 1}},
   {{I_VOLUME, "Master volume", 0}, {I_BUFFER, "Audio buffer (ms)", 1}},
   {{I_ATTACH, "Remote attachment", 0}, {I_SHAKE, "Shake the remote", 0}, {I_CONTROLS_FILE, "Edit keys and pads...", 0}},
   {{I_RESET, "Reset all to defaults", 0}, {I_FOLDER, "Open the game folder", 0}, {I_CLOSE, "Close the menu", 0}},
 };
-static const int row_count[TABS] = {6, 2, 3, 3};
+static const int row_count[TABS] = {7, 2, 3, 3};
 
-static const char *const scales[] = {"1", "3/2", "2", "5/2", "3", "4"}, *const scale_names[] = {"1x", "1.5x", "2x", "2.5x", "3x", "4x"};
+static const char *const scales[] = {"1", "3/2", "2", "5/2", "3", "4", "5", "6"}, *const scale_names[] = {"1x", "1.5x", "2x", "2.5x", "3x", "4x", "5x", "6x (about 4K)"};
 static const char *const aspects[] = {"16:9", "4:3", "Fill"}, *const syncs[] = {"on", "off", "mailbox"};
 static const char *const buffers[] = {"60", "100", "150", "200", "300", "400"}, *const attachments[] = {"nunchuk", "classic", "none"};
-static const char *const tiers[] = {"Off", "1080p", "4K"};
+static const char *const aa_modes[] = {"Off", "2x", "4x"}, *const aniso_modes[] = {"Off", "2x", "4x", "8x", "16x"};
 
 static CRITICAL_SECTION lock;
 static int ready, shown, tab, row, dirty = 1, hover_tab = -1;
@@ -85,12 +85,13 @@ static void cycle(char *to, size_t size, const char *const *list, int count, int
 
 static void value_text(int id, char *out, size_t size) {
   switch (id) {
-  case I_SCALE: snprintf(out, size, "%s", scale_names[index_of(scales, 6, settings.scale)]); break;
+  case I_SCALE: snprintf(out, size, "%s", scale_names[index_of(scales, 8, settings.scale)]); break;
   case I_ASPECT: snprintf(out, size, "%s", settings.aspect); break;
   case I_FULLSCREEN: snprintf(out, size, "%s", settings.fullscreen ? "On" : "Off"); break;
   case I_VSYNC: snprintf(out, size, "%s", settings.vsync); break;
   case I_FPS: snprintf(out, size, "%s", settings.show_fps ? "On" : "Off"); break;
-  case I_PACK: snprintf(out, size, "%s", settings.pack_tier); break;
+  case I_AA: snprintf(out, size, "%s", settings.aa); break;
+  case I_ANISO: snprintf(out, size, "%s", settings.aniso); break;
   case I_VOLUME: snprintf(out, size, "%d%%", settings.volume); break;
   case I_BUFFER: snprintf(out, size, "%s", settings.audio_buffer); break;
   case I_ATTACH: snprintf(out, size, "%s", settings.attachment); break;
@@ -122,12 +123,13 @@ static void change(int id, int step) {
   int s = step ? step : 1;
   note[0] = 0;
   switch (id) {
-  case I_SCALE: cycle(settings.scale, sizeof settings.scale, scales, 6, s); break;
+  case I_SCALE: cycle(settings.scale, sizeof settings.scale, scales, 8, s); break;
   case I_ASPECT: cycle(settings.aspect, sizeof settings.aspect, aspects, 3, s); break;
   case I_FULLSCREEN: settings.fullscreen = !settings.fullscreen; break;
   case I_VSYNC: cycle(settings.vsync, sizeof settings.vsync, syncs, 3, s); break;
   case I_FPS: settings.show_fps = !settings.show_fps; break;
-  case I_PACK: cycle(settings.pack_tier, sizeof settings.pack_tier, tiers, 3, s); break;
+  case I_AA: cycle(settings.aa, sizeof settings.aa, aa_modes, 3, s); break;
+  case I_ANISO: cycle(settings.aniso, sizeof settings.aniso, aniso_modes, 5, s); break;
   case I_VOLUME:
     settings.volume += s * 10;
     if (settings.volume < 0) settings.volume = 0;
