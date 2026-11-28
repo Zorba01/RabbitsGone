@@ -40,6 +40,8 @@ static LauncherSettings settings;
 static char note[96];
 static HDC dc;
 static HBITMAP bitmap;
+static int bitmap_w, bitmap_h;
+static double scale = 1;
 static uint32_t *pixels;
 static HFONT font_big, font_normal, font_small;
 
@@ -49,14 +51,22 @@ void overlay_init(void) {
   ready = 1;
 }
 
-static void make_bitmap(void) {
-  if (dc) return;
-  HDC screen = GetDC(0);
-  dc = CreateCompatibleDC(screen);
-  BITMAPINFO info = {{sizeof(BITMAPINFOHEADER), PANEL_W, -PANEL_H, 1, 32, BI_RGB}};
-  bitmap = CreateDIBSection(dc, &info, DIB_RGB_COLORS, (void **)&pixels, 0, 0);
-  ReleaseDC(0, screen);
-  SelectObject(dc, bitmap);
+static void make_bitmap(int width, int height) {
+  if (dc && width == bitmap_w && height == bitmap_h) return;
+  if (!dc) {
+    HDC screen = GetDC(0);
+    dc = CreateCompatibleDC(screen);
+    ReleaseDC(0, screen);
+    SetGraphicsMode(dc, GM_ADVANCED);
+  }
+  BITMAPINFO info = {{sizeof(BITMAPINFOHEADER), width, -height, 1, 32, BI_RGB}};
+  HBITMAP made = CreateDIBSection(dc, &info, DIB_RGB_COLORS, (void **)&pixels, 0, 0);
+  SelectObject(dc, made);
+  if (bitmap) DeleteObject(bitmap);
+  bitmap = made;
+  bitmap_w = width;
+  bitmap_h = height;
+  if (font_big) return;
   font_big = CreateFontA(-30, 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, "Segoe UI");
   font_normal = CreateFontA(-20, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, "Segoe UI");
   font_small = CreateFontA(-15, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, "Segoe UI");
@@ -181,7 +191,9 @@ int overlay_key(int key, int action) {
 static int panel_x, panel_y;
 
 static int row_at(double y) {
-  int at = (int)((y - panel_y - ROW_Y) / ROW_H);
+  double inside = (y - panel_y) / scale - ROW_Y;
+  if (inside < 0) return -1;
+  int at = (int)(inside / ROW_H);
   return at >= 0 && at < row_count[tab] ? at : -1;
 }
 
@@ -189,7 +201,7 @@ int overlay_click(double x, double y, int button, int action) {
   EnterCriticalSection(&lock);
   int used = shown;
   if (shown && button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) {
-    double px = x - panel_x, py = y - panel_y;
+    double px = (x - panel_x) / scale, py = (y - panel_y) / scale;
     if (py >= TAB_Y && py < TAB_Y + TAB_H && px >= 24 && px < 24 + TABS * 150) {
       tab = (int)((px - 24) / 150);
       row = 0;
@@ -221,7 +233,7 @@ void overlay_move(double x, double y) {
   EnterCriticalSection(&lock);
   if (shown) {
     int at = row_at(y), tab_hover = -1;
-    double px = x - panel_x, py = y - panel_y;
+    double px = (x - panel_x) / scale, py = (y - panel_y) / scale;
     if (py >= TAB_Y && py < TAB_Y + TAB_H && px >= 24 && px < 24 + TABS * 150) tab_hover = (int)((px - 24) / 150);
     if (at >= 0 && at != row) { row = at; dirty = 1; }
     if (tab_hover != hover_tab) { hover_tab = tab_hover; dirty = 1; }
@@ -247,6 +259,8 @@ static void text(HFONT font, COLORREF color, const char *string, int x, int y, i
 }
 
 static void draw(void) {
+  XFORM transform = {(FLOAT)scale, 0, 0, (FLOAT)scale, 0, 0};
+  SetWorldTransform(dc, &transform);
   fill(0, 0, PANEL_W, PANEL_H, PANEL);
   fill(0, 0, PANEL_W, 4, GOLD);
   fill(0, PANEL_H - 2, PANEL_W, 2, GOLD);
@@ -294,10 +308,18 @@ const uint32_t *overlay_image(int window_width, int window_height, int *x, int *
   if (!ready) return 0;
   EnterCriticalSection(&lock);
   const uint32_t *result = 0;
-  if (shown && window_width >= PANEL_W && window_height >= PANEL_H) {
-    make_bitmap();
-    panel_x = (window_width - PANEL_W) / 2;
-    panel_y = (window_height - PANEL_H) / 2;
+  if (shown && window_width >= 320 && window_height >= 220) {
+    // The panel takes up to nine tenths of the window, so it follows any size.
+    double fit = window_width * 0.9 / PANEL_W, fit_high = window_height * 0.9 / PANEL_H;
+    double wanted = fit < fit_high ? fit : fit_high;
+    if (wanted > 2) wanted = 2;
+    if (wanted != scale) dirty = 1;
+    scale = wanted;
+    int panel_width = (int)(PANEL_W * scale), panel_height = (int)(PANEL_H * scale);
+    if (panel_width != bitmap_w || panel_height != bitmap_h) dirty = 1;
+    make_bitmap(panel_width, panel_height);
+    panel_x = (window_width - panel_width) / 2;
+    panel_y = (window_height - panel_height) / 2;
     if (dirty) {
       draw();
       GdiFlush();
@@ -305,8 +327,8 @@ const uint32_t *overlay_image(int window_width, int window_height, int *x, int *
     }
     *x = panel_x;
     *y = panel_y;
-    *width = PANEL_W;
-    *height = PANEL_H;
+    *width = panel_width;
+    *height = panel_height;
     result = pixels;
   }
   LeaveCriticalSection(&lock);

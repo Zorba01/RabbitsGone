@@ -220,9 +220,27 @@ static void on_mouse_move(GLFWwindow *from, double x, double y) {
   if (scripted()) return;
   int width, height;
   glfwGetWindowSize(from, &width, &height);
+  // The picture keeps the game's shape inside the window (black bars), so the pointer is
+  // measured against the picture, not the whole window.
+  double left = 0, top = 0, inner_w = width, inner_h = height;
+  const char *shape = getenv("WII_RECOMP_ASPECT");
+  if (!(shape && !strcmp(shape, "Fill")) && width > 0 && height > 0) {
+    if ((double)width * shown_aspect_height > (double)height * shown_aspect_width) {
+      inner_w = (double)height * shown_aspect_width / shown_aspect_height;
+      left = (width - inner_w) / 2;
+    } else {
+      inner_h = (double)width * shown_aspect_height / shown_aspect_width;
+      top = (height - inner_h) / 2;
+    }
+  }
+  float px = (float)((x - left) / inner_w * 2 - 1), py = (float)((y - top) / inner_h * 2 - 1);
+  if (px < -1) px = -1;
+  if (px > 1) px = 1;
+  if (py < -1) py = -1;
+  if (py > 1) py = 1;
   int player = controllers_mouse_player();
   if (player >= 0 && controllers_player(player)->pointer & POINTER_MOUSE) {
-    input_pointer(player, (float)(x / width * 2 - 1), (float)(y / height * 2 - 1));
+    input_pointer(player, px, py);
   }
 }
 
@@ -291,7 +309,8 @@ void window_create(void) {
       fclose(file);
     }
   }
-  window_loading("Starting the console", 5);(window, on_mouse_move);
+  window_loading("Starting the console", 5);
+  glfwSetCursorPosCallback(window, on_mouse_move);
   glfwSetMouseButtonCallback(window, on_mouse_button);
   gx_backend->window_ready(window);
   // WII_RECOMP_FRONT=1 brings the window to the front as it opens, for a game started by

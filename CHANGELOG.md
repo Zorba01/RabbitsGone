@@ -2,6 +2,11 @@
 
 Every release is listed here, newest first. The version number is in `VERSION`.
 
+## 0.2.10
+
+- The in-game settings menu now scales with the window: it takes up to nine tenths of the window at any size (small, large, maximised, fullscreen) and its mouse hit areas follow.
+- The mouse works in the game again: moving it points the remote, left and right buttons are A and B. The pointer is now measured against the picture, not the black bars, so it stays accurate when the window is resized.
+
 ## 0.2.9
 
 - Building an Enhanced Pack now shows a progress bar at the bottom of the Settings page, with the step ("Step 1 of 2: reading pictures from the disc"), a percentage and the time left. The launcher window is a little taller to fit it.

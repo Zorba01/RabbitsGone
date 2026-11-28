@@ -167,7 +167,7 @@ void vk_draw_overlay(VkCommandBuffer commands, VkImage window, int slot_index) {
   const uint32_t *pixels = overlay_image((int)vk.swap_extent.width, (int)vk.swap_extent.height, &x, &y, &w, &h);
   if (!pixels) return;
   Ring *ring = &overlay_rings[slot_index];
-  if (!ring->buffer) *ring = vk_create_ring((VkDeviceSize)640 * 480 * 4 * 2, VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
+  if (!ring->buffer) *ring = vk_create_ring((VkDeviceSize)1600 * 1100 * 4, VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
   size_t bytes = (size_t)w * h * 4;
   if (bytes > ring->size) return;
   int swap = vk.swap_format == VK_FORMAT_R8G8B8A8_UNORM || vk.swap_format == VK_FORMAT_R8G8B8A8_SRGB;
