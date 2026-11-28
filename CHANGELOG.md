@@ -2,6 +2,10 @@
 
 Every release is listed here, newest first. The version number is in `VERSION`.
 
+## Unreleased
+
+- Fixed the black screen and the five-second stall in Rabbids Go Home: the game paces the graphics chip with FIFO breakpoints, so the launcher now builds it with `--fifo-breakpoints` and `--virtual-input`. The Ubisoft logo now appears.
+
 ## 0.1.0
 
 First version.

@@ -309,7 +309,7 @@ static DWORD WINAPI build_game(LPVOID argument) {
     post_log("\nPython is still not found. Close the launcher and open it again, then retry.\n");
     goto finished;
   }
-  snprintf(command, sizeof command, "\"%s\" -u \"%s\\recomp\\tools\\add_game.py\" \"%s\"", python, folder, image);
+  snprintf(command, sizeof command, "\"%s\" -u \"%s\\recomp\\tools\\add_game.py\" \"%s\" --virtual-input --fifo-breakpoints", python, folder, image);
   ok = step("Converting and building the game", command, file);
 
 finished:
