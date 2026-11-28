@@ -264,6 +264,15 @@ DecodedTexture gx_decode_texture(int map, TextureMemo *memo) {
   if (gx_texture_pack_active()) {
     uint64_t name = gx_texture_pack_hash(base_source, bytes, format, width, height, gx_palette_identity(image, palette));
     gx_texture_pack_dump(name, width, height, format, pixels);
+    if (getenv("WII_RECOMP_TEXTURE_DUMP_RAW") && getenv("WII_RECOMP_TEXTURE_DUMP")) {
+      char raw_path[512];
+      snprintf(raw_path, sizeof raw_path, "%s/%ux%u_%d_%016llx.gx", getenv("WII_RECOMP_TEXTURE_DUMP"), width, height, format, (unsigned long long)name);
+      FILE *raw = fopen(raw_path, "wb");
+      if (raw) {
+        fwrite(base_source, 1, bytes, raw);
+        fclose(raw);
+      }
+    }
     gx_texture_pack_replace(name, width, height, format, &texture);
   }
   return texture;

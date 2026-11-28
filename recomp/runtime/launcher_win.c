@@ -371,6 +371,8 @@ static void folder_stats(const char *path, unsigned *files, unsigned long long *
   FindClose(find);
 }
 
+static int is_disc_image(const char *path);
+
 static int pack_scale(const char *tier) { return !strcmp(tier, "4K") ? 4 : 2; }
 
 static void pack_info(void) {
@@ -406,6 +408,8 @@ static void collect_textures(void) {
   play();
 }
 
+static char pack_disc[MAX_PATH];  // The disc image to take pictures from, or empty.
+
 static DWORD WINAPI build_pack(LPVOID argument) {
   int scale = (int)(INT_PTR)argument, result = 0;
   char python[MAX_PATH] = "", command[4 * MAX_PATH], dump[MAX_PATH], out[MAX_PATH], sub[32];
@@ -416,8 +420,12 @@ static DWORD WINAPI build_pack(LPVOID argument) {
   snprintf(sub, sizeof sub, "texture-pack\\%s", scale == 4 ? "4K" : "1080p");
   path_in_folder(dump, sizeof dump, "texture-dump");
   path_in_folder(out, sizeof out, sub);
-  snprintf(command, sizeof command, "\"%s\" -m pip install --quiet pillow", python);
+  snprintf(command, sizeof command, "\"%s\" -m pip install --quiet pillow numpy", python);
   run_and_wait(command, folder);
+  if (pack_disc[0]) {
+    snprintf(command, sizeof command, "\"%s\" \"%s\\recomp\\tools\\extract_textures.py\" \"%s\" \"%s\"", python, folder, pack_disc, dump);
+    run_and_wait(command, folder);
+  }
   snprintf(command, sizeof command, "\"%s\" \"%s\\recomp\\tools\\make_texture_pack.py\" \"%s\" \"%s\" --scale %d", python, folder, dump, out, scale);
   result = run_and_wait(command, folder) == 0;
   PostMessageA(window, WM_PACKDONE, result, 0);
@@ -436,8 +444,14 @@ static void begin_pack_build(void) {
   }
   path_in_folder(dump, sizeof dump, "texture-dump");
   folder_stats(dump, &files, &bytes);
-  if (!files) {
-    MessageBoxA(window, "No textures collected yet. Press \"Collect textures\", play through what you want sharper, then close the game and build.",
+  char disc[MAX_PATH];
+  GetWindowTextA(item(ID_PATH), disc, sizeof disc);
+  size_t disc_length = strlen(disc);
+  if (disc_length > 1 && disc[0] == '"' && disc[disc_length - 1] == '"') memmove(disc, disc + 1, disc_length - 2), disc[disc_length - 2] = 0;
+  pack_disc[0] = 0;
+  if (GetFileAttributesA(disc) != INVALID_FILE_ATTRIBUTES && is_disc_image(disc)) snprintf(pack_disc, sizeof pack_disc, "%s", disc);
+  if (!files && !pack_disc[0]) {
+    MessageBoxA(window, "Pick your disc image above first (Build pack reads the game's pictures from it), or press \"Collect textures\" and play.",
                 APP_NAME, MB_OK | MB_ICONINFORMATION);
     return;
   }

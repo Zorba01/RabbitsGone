@@ -2,6 +2,10 @@
 
 Every release is listed here, newest first. The version number is in `VERSION`.
 
+## 0.2.8
+
+- Build pack now reads the game's pictures straight from your disc image (no play-through needed): new tools extract_bf.py and extract_textures.py open the game's bigfile archives and name each picture the way the game does. Tested: the game draws a rebuilt picture in place of the original. About 450 pictures are covered; the rest still come from Collect textures.
+
 ## 0.2.7
 
 - A settings menu inside the game window (F10, F1 or Esc): Graphics, Audio, Controls and Misc pages, used with the keyboard or mouse. Changes are saved and most apply at once, so the launcher no longer has to be opened.

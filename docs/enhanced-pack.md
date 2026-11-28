@@ -37,7 +37,7 @@ python recomp\tools\make_texture_pack.py D:\rg\texture-dump D:\rg\texture-pack -
 set WII_RECOMP_TEXTURE_PACK=D:\rg\texture-pack
 ```
 
-Only textures that were drawn during the dump run are found. A full dump would walk the game's archives (the BF files, `.tpl` data) and decode every texture offline; this is planned.
+The pictures can also be read straight from the disc, with no play-through: `recomp/tools/extract_bf.py` reads the game's bigfile archives and `recomp/tools/extract_textures.py` finds the pictures in them (each sits behind a small header, in the Wii's own picture format), decodes them and names them with the same hash the console uses. This covers the 448 different pictures kept with that header (CMPR, I8, 16-bit and RGBA8); on a test run every picture the game drew from the archives got a matching name. Pictures kept in other ways (paletted, video frames, anything built while playing) still need Collect textures.
 
 ## Planned: launcher and tiers
 
@@ -58,4 +58,4 @@ The intro and cutscenes are Bink. Plan: extract from the disc (`.bik` inside the
 - `lwarx`/`stwcx.` are emitted as plain loads and stores (`emit.py`). This is correct because all guest threads run one at a time on a single host thread, so there is no race to guard. Only the audio output runs on another thread, and it talks to the game only through the sample ring (atomic read and write counters with acquire/release ordering).
 - Audio output is already on its own thread (SDL stream callback), reading from a ring that the game's AI DMA fills in step with the game clock, with fractional resampling for drift. See `recomp/runtime/audio.c`.
 
-Status (0.2.7): the launcher's Settings page has Collect textures (plays the game and dumps what it draws), Build pack (upscales the dump with make_texture_pack.py) and shows the estimated and built size. Only textures drawn while collecting are covered; extracting every texture straight from the disc archives and replacing Bink videos are not done yet.
+Status (0.2.8): Build pack now reads the pictures from the disc image picked in the launcher, then upscales them with make_texture_pack.py, and shows the estimated and built size. Collect textures still adds what the archives don't hold. Replacing Bink videos is not done yet.
