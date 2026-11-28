@@ -28,6 +28,14 @@ static int start_tab = TAB_PLAY;
 
 static HWND window, tabs;
 static HFONT font, big_font;
+static HBRUSH dark_brush, panel_brush;
+
+// The launcher's look: a dark window with game cards, in the Rabbids' purple.
+#define COLOR_BACK RGB(24, 24, 32)
+#define COLOR_PANEL RGB(38, 38, 52)
+#define COLOR_TEXT RGB(236, 236, 244)
+#define COLOR_DIM RGB(150, 150, 170)
+#define COLOR_ACCENT RGB(138, 92, 214)
 static LauncherSettings settings;
 static char folder[MAX_PATH];
 static volatile LONG busy;
@@ -429,7 +437,8 @@ static void make_controls(void) {
   SendMessageA(tabs, TCM_INSERTITEMA, TAB_ABOUT, (LPARAM)&tab);
 
   control(TAB_PLAY, "STATIC", "Your games", 0, 16, top, 300, 20, 0);
-  control(TAB_PLAY, "LISTBOX", "", WS_BORDER | LBS_NOTIFY | WS_VSCROLL, 16, top + 22, 560, 64, ID_LIST);
+  control(TAB_PLAY, "LISTBOX", "", LBS_NOTIFY | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | WS_VSCROLL, 16, top + 22, 560, 64, ID_LIST);
+  SendMessageA(item(ID_LIST), LB_SETITEMHEIGHT, 0, 60);
   control(TAB_PLAY, "BUTTON", "Play", BS_DEFPUSHBUTTON, 590, top + 22, 154, 64, ID_PLAY);
   control(TAB_PLAY, "STATIC", "Add a game: pick your own disc image (ISO, RVZ, WBFS, WIA, CISO, GCZ), or drop it on this window.", 0, 16, top + 98, 728, 20, 0);
   control(TAB_PLAY, "EDIT", "", WS_BORDER | ES_AUTOHSCROLL, 16, top + 122, 560, 24, ID_PATH);
@@ -496,6 +505,56 @@ static LRESULT CALLBACK window_proc(HWND handle, UINT message, WPARAM wparam, LP
     window = handle;
     DragAcceptFiles(handle, TRUE);
     return 0;
+  case WM_CTLCOLORSTATIC:
+  case WM_CTLCOLORBTN: {
+    HDC dc = (HDC)wparam;
+    SetTextColor(dc, COLOR_TEXT);
+    SetBkColor(dc, COLOR_BACK);
+    return (LRESULT)dark_brush;
+  }
+  case WM_CTLCOLOREDIT:
+  case WM_CTLCOLORLISTBOX: {
+    HDC dc = (HDC)wparam;
+    SetTextColor(dc, COLOR_TEXT);
+    SetBkColor(dc, COLOR_PANEL);
+    return (LRESULT)panel_brush;
+  }
+  case WM_MEASUREITEM: {
+    MEASUREITEMSTRUCT *measure = (MEASUREITEMSTRUCT *)lparam;
+    measure->itemHeight = 60;
+    return TRUE;
+  }
+  case WM_DRAWITEM: {
+    DRAWITEMSTRUCT *draw = (DRAWITEMSTRUCT *)lparam;
+    if (draw->CtlID != ID_LIST || (int)draw->itemID < 0) return TRUE;
+    char name[MAX_PATH];
+    SendMessageA(draw->hwndItem, LB_GETTEXT, draw->itemID, (LPARAM)name);
+    char *dot = strrchr(name, '.');
+    if (dot) *dot = 0;
+    RECT card = draw->rcItem;
+    FillRect(draw->hDC, &card, dark_brush);
+    InflateRect(&card, -2, -3);
+    int selected = draw->itemState & ODS_SELECTED;
+    HBRUSH fill = CreateSolidBrush(selected ? RGB(58, 48, 92) : COLOR_PANEL);
+    HPEN edge = CreatePen(PS_SOLID, selected ? 2 : 1, selected ? COLOR_ACCENT : RGB(60, 60, 78));
+    HGDIOBJ old_brush = SelectObject(draw->hDC, fill), old_pen = SelectObject(draw->hDC, edge);
+    RoundRect(draw->hDC, card.left, card.top, card.right, card.bottom, 12, 12);
+    SelectObject(draw->hDC, old_brush);
+    SelectObject(draw->hDC, old_pen);
+    DeleteObject(fill);
+    DeleteObject(edge);
+    SetBkMode(draw->hDC, TRANSPARENT);
+    HGDIOBJ old_font = SelectObject(draw->hDC, big_font);
+    SetTextColor(draw->hDC, COLOR_TEXT);
+    RECT line = {card.left + 16, card.top + 4, card.right - 16, card.top + 34};
+    DrawTextA(draw->hDC, name, -1, &line, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+    SelectObject(draw->hDC, font);
+    SetTextColor(draw->hDC, COLOR_DIM);
+    RECT sub = {card.left + 16, card.top + 32, card.right - 16, card.bottom - 2};
+    DrawTextA(draw->hDC, "Installed and ready. Double-click or press Play.", -1, &sub, DT_LEFT | DT_SINGLELINE);
+    SelectObject(draw->hDC, old_font);
+    return TRUE;
+  }
   case WM_COMMAND: {
     int id = LOWORD(wparam), code = HIWORD(wparam);
     if (id == ID_PLAY) play();
@@ -592,7 +651,9 @@ int launcher_run(int settings_only) {
   class_info.lpfnWndProc = window_proc;
   class_info.hInstance = GetModuleHandleA(0);
   class_info.hCursor = LoadCursorA(0, IDC_ARROW);
-  class_info.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
+  dark_brush = CreateSolidBrush(COLOR_BACK);
+  panel_brush = CreateSolidBrush(COLOR_PANEL);
+  class_info.hbrBackground = dark_brush;
   class_info.lpszClassName = "RabbidsGoneLauncher";
   RegisterClassA(&class_info);
   RECT size = {0, 0, 760, 580};
