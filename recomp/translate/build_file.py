@@ -50,7 +50,7 @@ VULKAN_LINK_FLAGS += f" -l{SHADERC}"
 PLATFORMS = {
     "darwin": {"system": "-framework AudioToolbox -framework IOKit -framework CoreFoundation -lobjc", "opengl": "-framework OpenGL", "vulkan": VULKAN_LINK_FLAGS, "default": ["vulkan", "opengl"]},
     "linux": {"system": "-lasound", "opengl": "-lGL", "vulkan": VULKAN_LINK_FLAGS, "default": ["vulkan"]},
-    "win32": {"system": "-lws2_32 -lwinmm", "opengl": "-lopengl32", "vulkan": "-lvulkan-1.dll -lshaderc_shared", "default": ["vulkan"]},
+    "win32": {"system": "-lws2_32 -lwinmm -lcomctl32 -lcomdlg32 -lshell32 -lgdi32 -luser32", "opengl": "-lopengl32", "vulkan": "-lvulkan-1.dll -lshaderc_shared", "default": ["vulkan"]},
 }
 if WINDOWS:
     COMMON_LINK_FLAGS = "-lglfw3 -lm -lpthread"
@@ -66,6 +66,7 @@ INTERFACE_HEADERS = ["cpu.h", "guest_memory.h", "title.h", "modules.h"]
 AUDIO_SOURCES = {"darwin": "audio_output_mac.c", "linux": "audio_output_linux.c", "win32": "audio_output_win.c"}
 # The network uses POSIX sockets and fork; Windows has net_win.c in their place for now.
 NETWORK_SOURCES = {"win32": ["net_win.c"]}
+LAUNCHER_SOURCES = {"win32": ["launcher_win.c"]}  # A window per platform; launcher_settings.c is shared. See docs/platforms.md.
 POSIX_NETWORK_SOURCES = ["net_ip.c", "net_ssl.c", "net_routes.c"]
 # Real Wii Remotes: IOKit's HID on the Mac, Bluetooth sockets and the kernel's HID on Linux (remote_link.h).
 REMOTE_SOURCES = {"darwin": ["remote_link_mac.c"], "linux": ["remote_link_linux.c", "remote_link_hidraw.c"], "win32": ["remote_link_win.c"]}
@@ -129,6 +130,7 @@ def main():
     left_out |= {name for system, name in AUDIO_SOURCES.items() if system != sys.platform}
     left_out |= {name for system, names in REMOTE_SOURCES.items() if system != sys.platform for name in names}
     left_out |= {name for system, names in NETWORK_SOURCES.items() if system != sys.platform for name in names}
+    left_out |= {name for system, names in LAUNCHER_SOURCES.items() if system != sys.platform for name in names}
     if sys.platform in NETWORK_SOURCES:
         left_out |= set(POSIX_NETWORK_SOURCES)
     python = Path(sys.executable).as_posix()

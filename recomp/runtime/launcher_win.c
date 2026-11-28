@@ -1,0 +1,610 @@
+// The launcher window, for Windows: pick a disc image, build the game from it, change the
+// settings, press Play. It runs inside RabbidsGone.exe when that is opened with no game.
+// Everything it decides lives in launcher_settings.c, so a Linux or Android launcher only
+// needs its own window code; see docs/platforms.md.
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <commctrl.h>
+#include <commdlg.h>
+#include <shellapi.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "launcher.h"
+#include "version.h"
+
+#define WM_LOG (WM_APP + 1)
+#define WM_FINISHED (WM_APP + 2)
+#define BACKUPS_KEPT 10
+
+enum {
+  ID_TABS = 100, ID_LIST, ID_PLAY, ID_PATH, ID_BROWSE, ID_ADD, ID_STATUS, ID_PROGRESS, ID_LOG,
+  ID_SCALE, ID_ASPECT, ID_VSYNC, ID_ATTACH, ID_FULLSCREEN, ID_SHADERS, ID_BACKUPS, ID_AUTOPLAY,
+  ID_VOLUME, ID_VOLUME_TEXT, ID_CONTROLS, ID_FOLDER, ID_SAVE, ID_SAVED, ID_ABOUT_TEXT
+};
+enum { TAB_PLAY, TAB_SETTINGS, TAB_ABOUT };
+
+static HWND window, tabs;
+static HFONT font, big_font;
+static LauncherSettings settings;
+static char folder[MAX_PATH];
+static volatile LONG busy;
+static struct { HWND handle; int tab; } items[64];
+static int item_count;
+
+static HWND control(int tab, const char *class_name, const char *text, DWORD style, int x, int y, int w, int h, int id) {
+  HWND handle = CreateWindowExA(0, class_name, text, WS_CHILD | WS_VISIBLE | style, x, y, w, h, window, (HMENU)(INT_PTR)id,
+                                GetModuleHandleA(0), 0);
+  SendMessageA(handle, WM_SETFONT, (WPARAM)font, 1);
+  if (item_count < 64) items[item_count].handle = handle, items[item_count++].tab = tab;
+  return handle;
+}
+
+static HWND item(int id) { return GetDlgItem(window, id); }
+
+static void show_tab(int tab) {
+  for (int i = 0; i < item_count; i++) ShowWindow(items[i].handle, items[i].tab < 0 || items[i].tab == tab ? SW_SHOW : SW_HIDE);
+}
+
+static void path_in_folder(char *out, size_t size, const char *name) { snprintf(out, size, "%s\\%s", folder, name); }
+
+// ---- the games ---------------------------------------------------------------
+
+static void refresh_games(void) {
+  char pattern[MAX_PATH];
+  WIN32_FIND_DATAA data;
+  SendMessageA(item(ID_LIST), LB_RESETCONTENT, 0, 0);
+  path_in_folder(pattern, sizeof pattern, "games\\*.wrd");
+  HANDLE found = FindFirstFileA(pattern, &data);
+  if (found != INVALID_HANDLE_VALUE) {
+    do {
+      char *dot = strrchr(data.cFileName, '.');
+      if (dot) *dot = 0;
+      SendMessageA(item(ID_LIST), LB_ADDSTRING, 0, (LPARAM)data.cFileName);
+    } while (FindNextFileA(found, &data));
+    FindClose(found);
+  }
+  int games = (int)SendMessageA(item(ID_LIST), LB_GETCOUNT, 0, 0);
+  if (games) SendMessageA(item(ID_LIST), LB_SETCURSEL, 0, 0);
+  EnableWindow(item(ID_PLAY), games > 0);
+  if (!games && !busy) SetWindowTextA(item(ID_STATUS), "No game yet: pick your disc image and press Add this game.");
+}
+
+// ---- settings -----------------------------------------------------------------
+
+static void combo_fill(int id, const char *const *values, int count, const char *current) {
+  HWND box = item(id);
+  int chosen = 0;
+  for (int i = 0; i < count; i++) {
+    SendMessageA(box, CB_ADDSTRING, 0, (LPARAM)values[i]);
+    if (!strcmp(values[i], current)) chosen = i;
+  }
+  SendMessageA(box, CB_SETCURSEL, chosen, 0);
+}
+
+static void combo_read(int id, char *out, size_t size) {
+  HWND box = item(id);
+  int at = (int)SendMessageA(box, CB_GETCURSEL, 0, 0);
+  if (at >= 0 && (size_t)SendMessageA(box, CB_GETLBTEXTLEN, at, 0) < size) SendMessageA(box, CB_GETLBTEXT, at, (LPARAM)out);
+}
+
+static void settings_collect(void) {
+  combo_read(ID_SCALE, settings.scale, sizeof settings.scale);
+  combo_read(ID_ASPECT, settings.aspect, sizeof settings.aspect);
+  combo_read(ID_VSYNC, settings.vsync, sizeof settings.vsync);
+  combo_read(ID_ATTACH, settings.attachment, sizeof settings.attachment);
+  settings.fullscreen = IsDlgButtonChecked(window, ID_FULLSCREEN) == BST_CHECKED;
+  settings.shader_cache = IsDlgButtonChecked(window, ID_SHADERS) == BST_CHECKED;
+  settings.save_backups = IsDlgButtonChecked(window, ID_BACKUPS) == BST_CHECKED;
+  settings.auto_play = IsDlgButtonChecked(window, ID_AUTOPLAY) == BST_CHECKED;
+  settings.volume = (int)SendMessageA(item(ID_VOLUME), TBM_GETPOS, 0, 0);
+}
+
+// ---- playing -------------------------------------------------------------------
+
+static int run_and_wait(char *command_line, const char *directory) {
+  STARTUPINFOA startup = {sizeof startup};
+  PROCESS_INFORMATION process;
+  DWORD code = 1;
+  startup.dwFlags = STARTF_USESHOWWINDOW;
+  startup.wShowWindow = SW_HIDE;
+  if (!CreateProcessA(0, command_line, 0, 0, FALSE, CREATE_NO_WINDOW, 0, directory, &startup, &process)) return -1;
+  WaitForSingleObject(process.hProcess, INFINITE);
+  GetExitCodeProcess(process.hProcess, &code);
+  CloseHandle(process.hProcess);
+  CloseHandle(process.hThread);
+  return (int)code;
+}
+
+static int compare_names(const void *a, const void *b) { return strcmp((const char *)a, (const char *)b); }
+
+// Copies the saves into SaveBackups\<date and time>, and keeps the newest few.
+static void back_up_saves(void) {
+  char saves[MAX_PATH], backups[MAX_PATH], pattern[MAX_PATH], command[3 * MAX_PATH];
+  char names[64][40];
+  int count = 0;
+  SYSTEMTIME now;
+  path_in_folder(saves, sizeof saves, "saves");
+  if (GetFileAttributesA(saves) == INVALID_FILE_ATTRIBUTES) return;
+  path_in_folder(backups, sizeof backups, "SaveBackups");
+  CreateDirectoryA(backups, 0);
+  GetLocalTime(&now);
+  snprintf(command, sizeof command, "cmd /c robocopy \"%s\" \"%s\\%04d%02d%02d-%02d%02d%02d\" /E /NFL /NDL /NJH /NJS /NP", saves,
+           backups, now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond);
+  run_and_wait(command, folder);
+  snprintf(pattern, sizeof pattern, "%s\\*", backups);
+  WIN32_FIND_DATAA data;
+  HANDLE found = FindFirstFileA(pattern, &data);
+  if (found == INVALID_HANDLE_VALUE) return;
+  do {
+    if ((data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && data.cFileName[0] != '.' && count < 64) snprintf(names[count++], 40, "%s", data.cFileName);
+  } while (FindNextFileA(found, &data));
+  FindClose(found);
+  qsort(names, count, sizeof names[0], compare_names);
+  for (int i = 0; i < count - BACKUPS_KEPT; i++) {
+    snprintf(command, sizeof command, "cmd /c rmdir /s /q \"%s\\%s\"", backups, names[i]);
+    run_and_wait(command, folder);
+  }
+}
+
+static void play(void) {
+  char name[128], exe[MAX_PATH], logs[MAX_PATH], log_path[MAX_PATH], command[3 * MAX_PATH];
+  int at = (int)SendMessageA(item(ID_LIST), LB_GETCURSEL, 0, 0);
+  if (at < 0 || busy) return;
+  SendMessageA(item(ID_LIST), LB_GETTEXT, at, (LPARAM)name);
+  settings_collect();
+  launcher_save(&settings);
+  if (settings.save_backups) back_up_saves();
+  GetModuleFileNameA(0, exe, sizeof exe);
+  path_in_folder(logs, sizeof logs, "logs");
+  CreateDirectoryA(logs, 0);
+  path_in_folder(log_path, sizeof log_path, "logs\\last-run.log");
+  SECURITY_ATTRIBUTES inherit = {sizeof inherit, 0, TRUE};
+  HANDLE log = CreateFileA(log_path, GENERIC_WRITE, FILE_SHARE_READ, &inherit, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
+  STARTUPINFOA startup = {sizeof startup};
+  PROCESS_INFORMATION process;
+  startup.dwFlags = STARTF_USESTDHANDLES;
+  startup.hStdOutput = startup.hStdError = log;
+  startup.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+  snprintf(command, sizeof command, "\"%s\" \"%s\\games\\%s.wrd\"", exe, folder, name);
+  if (!CreateProcessA(0, command, 0, 0, TRUE, CREATE_NO_WINDOW, 0, folder, &startup, &process)) {
+    MessageBoxA(window, "The game could not be started.", APP_NAME, MB_OK | MB_ICONERROR);
+    if (log != INVALID_HANDLE_VALUE) CloseHandle(log);
+    return;
+  }
+  CloseHandle(process.hThread);
+  CloseHandle(process.hProcess);
+  if (log != INVALID_HANDLE_VALUE) CloseHandle(log);
+  DestroyWindow(window);
+}
+
+// ---- building a game from a disc image -----------------------------------------------
+
+static void post_log(const char *text) {
+  char *copy = _strdup(text);
+  if (copy) PostMessageA(window, WM_LOG, 0, (LPARAM)copy);
+}
+
+static int msys_file(const char *name) {
+  char path[MAX_PATH];
+  const char *root = getenv("MSYS2_ROOT");
+  snprintf(path, sizeof path, "%s\\clang64\\bin\\%s", root ? root : "C:\\msys64", name);
+  return GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
+}
+
+static int msys_has_clang(void) { return msys_file("clang.exe"); }
+static int msys_complete(void) {
+  return msys_file("clang.exe") && msys_file("ninja.exe") && msys_file("SDL3.dll") && msys_file("glfw3.dll") && msys_file("shaderc_shared.dll");
+}
+
+static int first_match(const char *pattern, const char *folder_of, char *out, size_t size) {
+  WIN32_FIND_DATAA data;
+  HANDLE found = FindFirstFileA(pattern, &data);
+  if (found == INVALID_HANDLE_VALUE) return 0;
+  char base[MAX_PATH];
+  snprintf(base, sizeof base, "%s", pattern);
+  char *slash = strrchr(base, '\\');
+  if (slash) *slash = 0;
+  snprintf(out, size, "%s\\%s\\python.exe", base, data.cFileName);
+  FindClose(found);
+  (void)folder_of;
+  return GetFileAttributesA(out) != INVALID_FILE_ATTRIBUTES;
+}
+
+static int find_python(char *out, size_t size) {
+  const char *homes[] = {getenv("LOCALAPPDATA"), getenv("ProgramFiles")};
+  const char *tails[] = {"%s\\Programs\\Python\\Python3*", "%s\\Python3*"};
+  if (SearchPathA(0, "python.exe", 0, (DWORD)size, out, 0) && !strstr(out, "WindowsApps")) return 1;
+  for (int i = 0; i < 2; i++) {
+    char pattern[MAX_PATH];
+    if (!homes[i]) continue;
+    snprintf(pattern, sizeof pattern, tails[i], homes[i]);
+    if (first_match(pattern, 0, out, size)) return 1;
+  }
+  return 0;
+}
+
+// Runs a command with its output going to the log. Returns its exit code.
+static int run_logged(char *command_line, FILE *file) {
+  HANDLE read_end, write_end;
+  SECURITY_ATTRIBUTES inherit = {sizeof inherit, 0, TRUE};
+  if (!CreatePipe(&read_end, &write_end, &inherit, 0)) return -1;
+  SetHandleInformation(read_end, HANDLE_FLAG_INHERIT, 0);
+  STARTUPINFOA startup = {sizeof startup};
+  PROCESS_INFORMATION process;
+  startup.dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW;
+  startup.wShowWindow = SW_HIDE;
+  startup.hStdOutput = startup.hStdError = write_end;
+  startup.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+  if (!CreateProcessA(0, command_line, 0, 0, TRUE, CREATE_NO_WINDOW, 0, folder, &startup, &process)) {
+    CloseHandle(read_end);
+    CloseHandle(write_end);
+    post_log("That command could not be started.\n");
+    return -1;
+  }
+  CloseHandle(write_end);
+  char chunk[2048];
+  DWORD got;
+  while (ReadFile(read_end, chunk, sizeof chunk - 1, &got, 0) && got) {
+    chunk[got] = 0;
+    if (file) fwrite(chunk, 1, got, file), fflush(file);
+    post_log(chunk);
+  }
+  CloseHandle(read_end);
+  WaitForSingleObject(process.hProcess, INFINITE);
+  DWORD code = 1;
+  GetExitCodeProcess(process.hProcess, &code);
+  CloseHandle(process.hProcess);
+  CloseHandle(process.hThread);
+  return (int)code;
+}
+
+static int step(const char *what, char *command_line, FILE *file) {
+  char heading[256];
+  snprintf(heading, sizeof heading, "\n== %s\n", what);
+  post_log(heading);
+  int code = run_logged(command_line, file);
+  if (code) {
+    snprintf(heading, sizeof heading, "\n%s failed (exit code %d).\n", what, code);
+    post_log(heading);
+  }
+  return code == 0;
+}
+
+static DWORD WINAPI build_game(LPVOID argument) {
+  char *image = argument, python[MAX_PATH] = "", command[3 * MAX_PATH], log_path[MAX_PATH];
+  const char *root = getenv("MSYS2_ROOT");
+  int ok = 0;
+  char logs[MAX_PATH];
+  path_in_folder(logs, sizeof logs, "logs");
+  CreateDirectoryA(logs, 0);
+  path_in_folder(log_path, sizeof log_path, "logs\\launcher.log");
+  FILE *file = fopen(log_path, "wb");
+
+  int have_python = find_python(python, sizeof python), have_msys = msys_has_clang();
+  if (!have_python || !have_msys) {
+    int pick = MessageBoxA(window,
+                           "Building the game needs free tools that are not installed yet:\n\n"
+                           "  Python 3, and the MSYS2 compiler.\n\n"
+                           "Install them now with winget? This downloads a few hundred MB, and Windows may ask for permission.",
+                           APP_NAME, MB_YESNO | MB_ICONQUESTION);
+    if (pick != IDYES) goto finished;
+    if (!have_python &&
+        !step("Installing Python", strcpy(command, "winget install -e --id Python.Python.3.12 --accept-source-agreements --accept-package-agreements --silent"), file))
+      goto finished;
+    if (!have_msys &&
+        !step("Installing MSYS2", strcpy(command, "winget install -e --id MSYS2.MSYS2 --accept-source-agreements --accept-package-agreements --silent"), file))
+      goto finished;
+  }
+  if (!msys_complete()) {
+    snprintf(command, sizeof command,
+             "\"%s\\usr\\bin\\bash.exe\" -lc \"pacman -S --noconfirm --needed mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-lld "
+             "mingw-w64-clang-x86_64-ninja mingw-w64-clang-x86_64-glfw mingw-w64-clang-x86_64-sdl3 mingw-w64-clang-x86_64-vulkan-headers "
+             "mingw-w64-clang-x86_64-vulkan-loader mingw-w64-clang-x86_64-shaderc\"",
+             root ? root : "C:\\msys64");
+    if (!step("Installing the compiler and libraries (a few minutes)", command, file)) goto finished;
+  }
+  if (!find_python(python, sizeof python)) {
+    post_log("\nPython is still not found. Close the launcher and open it again, then retry.\n");
+    goto finished;
+  }
+  snprintf(command, sizeof command, "\"%s\" -u \"%s\\recomp\\tools\\add_game.py\" \"%s\"", python, folder, image);
+  ok = step("Converting and building the game", command, file);
+
+finished:
+  if (file) fclose(file);
+  free(image);
+  PostMessageA(window, WM_FINISHED, ok, 0);
+  return 0;
+}
+
+static int is_disc_image(const char *path) {
+  const char *extensions[] = {".iso", ".rvz", ".wbfs", ".wia", ".ciso", ".gcz", ".tgc"};
+  const char *dot = strrchr(path, '.');
+  if (!dot) return 0;
+  for (size_t i = 0; i < sizeof extensions / sizeof *extensions; i++)
+    if (!_stricmp(dot, extensions[i])) return 1;
+  return 0;
+}
+
+static void begin_install(void) {
+  char path[MAX_PATH];
+  if (busy) return;
+  GetWindowTextA(item(ID_PATH), path, sizeof path);
+  size_t length = strlen(path);
+  if (length > 1 && path[0] == '"' && path[length - 1] == '"') memmove(path, path + 1, length - 2), path[length - 2] = 0;
+  if (GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES) {
+    MessageBoxA(window, "That file can't be found. Pick your disc image with Browse.", APP_NAME, MB_OK | MB_ICONINFORMATION);
+    return;
+  }
+  if (!is_disc_image(path)) {
+    MessageBoxA(window, "That is not a Wii disc image (ISO, RVZ, WBFS, WIA, CISO, GCZ or TGC).", APP_NAME, MB_OK | MB_ICONINFORMATION);
+    return;
+  }
+  busy = 1;
+  EnableWindow(item(ID_ADD), FALSE);
+  EnableWindow(item(ID_BROWSE), FALSE);
+  SetWindowTextA(item(ID_LOG), "");
+  SendMessageA(item(ID_PROGRESS), PBM_SETPOS, 0, 0);
+  SetWindowTextA(item(ID_STATUS), "Working...");
+  HANDLE thread = CreateThread(0, 0, build_game, _strdup(path), 0, 0);
+  if (thread) CloseHandle(thread);
+}
+
+// What the build prints: lines of the form [12/300] are the progress; the rest is the log.
+static void take_output(const char *text) {
+  static char line[1024];
+  static size_t length;
+  for (const char *c = text; *c; c++) {
+    if (*c != '\n' && *c != '\r') {
+      if (length < sizeof line - 1) line[length++] = *c;
+      continue;
+    }
+    line[length] = 0;
+    int done, total;
+    if (sscanf(line, "[%d/%d]", &done, &total) == 2 && total > 0) {
+      char status[64];
+      SendMessageA(item(ID_PROGRESS), PBM_SETPOS, done * 100 / total, 0);
+      snprintf(status, sizeof status, "Building: %d of %d files", done, total);
+      SetWindowTextA(item(ID_STATUS), status);
+    } else if (length) {
+      if (!strncmp(line, "== ", 3)) SetWindowTextA(item(ID_STATUS), line + 3);
+      strcat(line, "\r\n");
+      SendMessageA(item(ID_LOG), EM_SETSEL, (WPARAM)-1, (LPARAM)-1);
+      SendMessageA(item(ID_LOG), EM_REPLACESEL, 0, (LPARAM)line);
+    }
+    length = 0;
+  }
+}
+
+// ---- the window ---------------------------------------------------------------------
+
+static void browse(void) {
+  char file[MAX_PATH] = "";
+  OPENFILENAMEA open = {sizeof open};
+  open.hwndOwner = window;
+  open.lpstrFilter = "Wii disc images\0*.iso;*.rvz;*.wbfs;*.wia;*.ciso;*.gcz;*.tgc\0All files\0*.*\0";
+  open.lpstrFile = file;
+  open.nMaxFile = sizeof file;
+  open.lpstrTitle = "Pick your own copy of the game";
+  open.lpstrInitialDir = settings.last_folder[0] ? settings.last_folder : 0;
+  open.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY;
+  if (!GetOpenFileNameA(&open)) return;
+  SetWindowTextA(item(ID_PATH), file);
+  snprintf(settings.last_folder, sizeof settings.last_folder, "%s", file);
+  char *slash = strrchr(settings.last_folder, '\\');
+  if (slash) *slash = 0;
+  launcher_save(&settings);
+}
+
+static void open_controllers(void) {
+  char path[MAX_PATH];
+  path_in_folder(path, sizeof path, "controllers.ini");
+  if (GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES) {
+    MessageBoxA(window, "controllers.ini is written the first time the game starts. Play once, then come back here.", APP_NAME, MB_OK | MB_ICONINFORMATION);
+    return;
+  }
+  ShellExecuteA(window, "open", "notepad.exe", path, folder, SW_SHOW);
+}
+
+static void make_controls(void) {
+  const int top = 84;
+  static const char *scales[] = {"1", "3/2", "2", "5/2", "3", "4"}, *aspects[] = {"16:9", "4:3"}, *syncs[] = {"on", "off", "mailbox"},
+                    *attachments[] = {"nunchuk", "classic", "none"};
+  char text[64];
+  control(-1, "STATIC", APP_NAME, 0, 16, 10, 300, 30, 0);
+  SendMessageA(items[item_count - 1].handle, WM_SETFONT, (WPARAM)big_font, 1);
+  snprintf(text, sizeof text, "Version %s", APP_VERSION);
+  control(-1, "STATIC", text, SS_RIGHT, 560, 18, 184, 20, 0);
+  tabs = CreateWindowExA(0, WC_TABCONTROLA, "", WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS, 12, 48, 736, 28, window, (HMENU)ID_TABS, GetModuleHandleA(0), 0);
+  SendMessageA(tabs, WM_SETFONT, (WPARAM)font, 1);
+  TCITEMA tab = {TCIF_TEXT};
+  tab.pszText = "Play";
+  SendMessageA(tabs, TCM_INSERTITEMA, TAB_PLAY, (LPARAM)&tab);
+  tab.pszText = "Settings";
+  SendMessageA(tabs, TCM_INSERTITEMA, TAB_SETTINGS, (LPARAM)&tab);
+  tab.pszText = "About";
+  SendMessageA(tabs, TCM_INSERTITEMA, TAB_ABOUT, (LPARAM)&tab);
+
+  control(TAB_PLAY, "STATIC", "Your games", 0, 16, top, 300, 20, 0);
+  control(TAB_PLAY, "LISTBOX", "", WS_BORDER | LBS_NOTIFY | WS_VSCROLL, 16, top + 22, 560, 64, ID_LIST);
+  control(TAB_PLAY, "BUTTON", "Play", BS_DEFPUSHBUTTON, 590, top + 22, 154, 64, ID_PLAY);
+  control(TAB_PLAY, "STATIC", "Add a game: pick your own disc image (ISO, RVZ, WBFS, WIA, CISO, GCZ), or drop it on this window.", 0, 16, top + 98, 728, 20, 0);
+  control(TAB_PLAY, "EDIT", "", WS_BORDER | ES_AUTOHSCROLL, 16, top + 122, 560, 24, ID_PATH);
+  control(TAB_PLAY, "BUTTON", "Browse...", 0, 590, top + 121, 154, 26, ID_BROWSE);
+  control(TAB_PLAY, "BUTTON", "Add this game", 0, 16, top + 156, 170, 30, ID_ADD);
+  control(TAB_PLAY, "STATIC", "", 0, 198, top + 162, 546, 20, ID_STATUS);
+  control(TAB_PLAY, PROGRESS_CLASSA, "", 0, 16, top + 194, 728, 18, ID_PROGRESS);
+  SendMessageA(item(ID_PROGRESS), PBM_SETRANGE, 0, MAKELPARAM(0, 100));
+  control(TAB_PLAY, "EDIT", "", WS_BORDER | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL, 16, top + 222, 728, 232, ID_LOG);
+  SendMessageA(item(ID_LOG), EM_LIMITTEXT, 8 * 1024 * 1024, 0);
+
+  const struct { const char *label; int id; const char *const *values; int count; const char *current; const char *hint; } rows[] = {
+      {"Picture size (times the Wii's)", ID_SCALE, scales, 6, settings.scale, "Higher is sharper and needs a stronger graphics card."},
+      {"Screen shape", ID_ASPECT, aspects, 2, settings.aspect, "Wide (16:9) or the Wii's classic 4:3."},
+      {"Vertical sync", ID_VSYNC, syncs, 3, settings.vsync, "Off shows pictures at once and can tear."},
+      {"Wii Remote attachment", ID_ATTACH, attachments, 3, settings.attachment, "F2 changes it while playing."}};
+  for (int i = 0; i < 4; i++) {
+    int y = top + 6 + i * 34;
+    control(TAB_SETTINGS, "STATIC", rows[i].label, 0, 16, y + 4, 220, 20, 0);
+    control(TAB_SETTINGS, "COMBOBOX", "", CBS_DROPDOWNLIST | WS_VSCROLL, 244, y, 120, 200, rows[i].id);
+    combo_fill(rows[i].id, rows[i].values, rows[i].count, rows[i].current);
+    control(TAB_SETTINGS, "STATIC", rows[i].hint, 0, 376, y + 4, 370, 20, 0);
+  }
+  int y = top + 6 + 4 * 34;
+  control(TAB_SETTINGS, "BUTTON", "Start fullscreen (F11 or Alt+Enter switches while playing)", BS_AUTOCHECKBOX, 16, y, 600, 22, ID_FULLSCREEN);
+  control(TAB_SETTINGS, "BUTTON", "Keep a shader cache (fewer hitches after the first run)", BS_AUTOCHECKBOX, 16, y + 26, 600, 22, ID_SHADERS);
+  control(TAB_SETTINGS, "BUTTON", "Back up my saves each time the game starts (the last 10 are kept)", BS_AUTOCHECKBOX, 16, y + 52, 600, 22, ID_BACKUPS);
+  control(TAB_SETTINGS, "BUTTON", "Start the game at once when opened (hold Shift to see this window)", BS_AUTOCHECKBOX, 16, y + 78, 600, 22, ID_AUTOPLAY);
+  CheckDlgButton(window, ID_FULLSCREEN, settings.fullscreen);
+  CheckDlgButton(window, ID_SHADERS, settings.shader_cache);
+  CheckDlgButton(window, ID_BACKUPS, settings.save_backups);
+  CheckDlgButton(window, ID_AUTOPLAY, settings.auto_play);
+  control(TAB_SETTINGS, "STATIC", "Volume (percent)", 0, 16, y + 112, 220, 20, 0);
+  control(TAB_SETTINGS, TRACKBAR_CLASSA, "", TBS_AUTOTICKS, 244, y + 106, 300, 32, ID_VOLUME);
+  SendMessageA(item(ID_VOLUME), TBM_SETRANGE, 1, MAKELPARAM(0, 200));
+  SendMessageA(item(ID_VOLUME), TBM_SETTICFREQ, 25, 0);
+  SendMessageA(item(ID_VOLUME), TBM_SETPOS, 1, settings.volume);
+  snprintf(text, sizeof text, "%d", settings.volume);
+  control(TAB_SETTINGS, "STATIC", text, 0, 556, y + 112, 60, 20, ID_VOLUME_TEXT);
+  control(TAB_SETTINGS, "BUTTON", "Edit the controls...", 0, 16, y + 152, 200, 30, ID_CONTROLS);
+  control(TAB_SETTINGS, "BUTTON", "Open the game folder", 0, 228, y + 152, 200, 30, ID_FOLDER);
+  control(TAB_SETTINGS, "BUTTON", "Save settings", 0, 16, y + 196, 200, 30, ID_SAVE);
+  control(TAB_SETTINGS, "STATIC", "", 0, 228, y + 202, 300, 20, ID_SAVED);
+  control(TAB_SETTINGS, "STATIC", "Enhancements and mods will get their own section here in later versions.", 0, 16, y + 244, 728, 20, 0);
+
+  snprintf(text, sizeof text, APP_NAME " %s", APP_VERSION);
+  control(TAB_ABOUT, "STATIC",
+          "RabbidsGone plays Rabbids Go Home (Wii) on a PC, as native software, from your own copy of the game. "
+          "It holds no game data.\r\n\r\n"
+          "It is built on Wii Recomp by Zontex (https://github.com/Zontex/wii-recomp), and is free software under the "
+          "GNU General Public License, version 3 or later.\r\n\r\n"
+          "Not affiliated with or endorsed by Nintendo or Ubisoft.\r\n\r\n"
+          "Where things are: settings in launcher-settings.ini, controls in controllers.ini, saves in saves\\, "
+          "backups in SaveBackups\\, and the messages from the last game run in logs\\last-run.log. "
+          "If something goes wrong, that file is what to send along.",
+          0, 16, top, 728, 300, ID_ABOUT_TEXT);
+  show_tab(TAB_PLAY);
+}
+
+static LRESULT CALLBACK window_proc(HWND handle, UINT message, WPARAM wparam, LPARAM lparam) {
+  switch (message) {
+  case WM_CREATE:
+    window = handle;
+    DragAcceptFiles(handle, TRUE);
+    return 0;
+  case WM_COMMAND: {
+    int id = LOWORD(wparam), code = HIWORD(wparam);
+    if (id == ID_PLAY) play();
+    else if (id == ID_LIST && code == LBN_DBLCLK) play();
+    else if (id == ID_BROWSE) browse();
+    else if (id == ID_ADD) begin_install();
+    else if (id == ID_CONTROLS) open_controllers();
+    else if (id == ID_FOLDER) ShellExecuteA(window, "open", folder, 0, 0, SW_SHOW);
+    else if (id == ID_SAVE) {
+      settings_collect();
+      SetWindowTextA(item(ID_SAVED), launcher_save(&settings) ? "Saved." : "Could not save the settings file.");
+    }
+    return 0;
+  }
+  case WM_HSCROLL: {
+    char text[16];
+    snprintf(text, sizeof text, "%d", (int)SendMessageA(item(ID_VOLUME), TBM_GETPOS, 0, 0));
+    SetWindowTextA(item(ID_VOLUME_TEXT), text);
+    return 0;
+  }
+  case WM_NOTIFY:
+    if (((NMHDR *)lparam)->idFrom == ID_TABS && ((NMHDR *)lparam)->code == TCN_SELCHANGE) {
+      show_tab((int)SendMessageA(tabs, TCM_GETCURSEL, 0, 0));
+    }
+    return 0;
+  case WM_DROPFILES: {
+    char dropped[MAX_PATH];
+    if (DragQueryFileA((HDROP)wparam, 0, dropped, sizeof dropped)) {
+      SetWindowTextA(item(ID_PATH), dropped);
+      SendMessageA(tabs, TCM_SETCURSEL, TAB_PLAY, 0);
+      show_tab(TAB_PLAY);
+    }
+    DragFinish((HDROP)wparam);
+    return 0;
+  }
+  case WM_LOG:
+    take_output((char *)lparam);
+    free((void *)lparam);
+    return 0;
+  case WM_FINISHED:
+    busy = 0;
+    EnableWindow(item(ID_ADD), TRUE);
+    EnableWindow(item(ID_BROWSE), TRUE);
+    refresh_games();
+    if (wparam) {
+      SendMessageA(item(ID_PROGRESS), PBM_SETPOS, 100, 0);
+      SetWindowTextA(item(ID_STATUS), "Done. Press Play.");
+    } else {
+      SetWindowTextA(item(ID_STATUS), "That did not finish; the log above says why.");
+    }
+    return 0;
+  case WM_CLOSE:
+    if (busy && MessageBoxA(handle, "The game is still being built. Close anyway?", APP_NAME, MB_YESNO | MB_ICONWARNING) != IDYES) return 0;
+    break;
+  case WM_DESTROY:
+    PostQuitMessage(0);
+    return 0;
+  }
+  return DefWindowProcA(handle, message, wparam, lparam);
+}
+
+// Visual styles for the controls, without a resource file: the manifest is written out and
+// activated before any control is made.
+static void use_visual_styles(void) {
+  static const char manifest[] =
+      "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><assembly xmlns=\"urn:schemas-microsoft-com:asm.v1\" manifestVersion=\"1.0\">"
+      "<dependency><dependentAssembly><assemblyIdentity type=\"win32\" name=\"Microsoft.Windows.Common-Controls\" version=\"6.0.0.0\" "
+      "processorArchitecture=\"*\" publicKeyToken=\"6595b64144ccf1df\" language=\"*\"/></dependentAssembly></dependency></assembly>";
+  char path[MAX_PATH];
+  GetTempPathA(sizeof path, path);
+  strcat(path, "RabbidsGone-controls.manifest");
+  FILE *file = fopen(path, "wb");
+  if (!file) return;
+  fwrite(manifest, 1, sizeof manifest - 1, file);
+  fclose(file);
+  ACTCTXA context = {sizeof context};
+  context.lpSource = path;
+  HANDLE handle = CreateActCtxA(&context);
+  ULONG_PTR cookie;
+  if (handle != INVALID_HANDLE_VALUE) ActivateActCtx(handle, &cookie);
+}
+
+int launcher_run(void) {
+  if (!launcher_app_folder(folder, sizeof folder)) return 1;
+  FreeConsole();
+  launcher_load(&settings);
+  use_visual_styles();
+  INITCOMMONCONTROLSEX controls = {sizeof controls, ICC_TAB_CLASSES | ICC_PROGRESS_CLASS | ICC_BAR_CLASSES};
+  InitCommonControlsEx(&controls);
+  font = CreateFontA(-15, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Segoe UI");
+  big_font = CreateFontA(-26, 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Segoe UI");
+  WNDCLASSA class_info = {0};
+  class_info.lpfnWndProc = window_proc;
+  class_info.hInstance = GetModuleHandleA(0);
+  class_info.hCursor = LoadCursorA(0, IDC_ARROW);
+  class_info.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
+  class_info.lpszClassName = "RabbidsGoneLauncher";
+  RegisterClassA(&class_info);
+  RECT size = {0, 0, 760, 580};
+  AdjustWindowRect(&size, WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX, FALSE);
+  char title[64];
+  snprintf(title, sizeof title, APP_NAME " %s", APP_VERSION);
+  CreateWindowExA(WS_EX_ACCEPTFILES, class_info.lpszClassName, title, WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_VISIBLE,
+                  CW_USEDEFAULT, CW_USEDEFAULT, size.right - size.left, size.bottom - size.top, 0, 0, class_info.hInstance, 0);
+  if (!window) return 1;
+  make_controls();
+  refresh_games();
+  MSG message;
+  while (GetMessageA(&message, 0, 0, 0) > 0) {
+    TranslateMessage(&message);
+    DispatchMessageA(&message);
+  }
+  return 0;
+}
