@@ -85,7 +85,7 @@ static void set_fullscreen(int on) {
 
 static void on_key(GLFWwindow *from, int key, int scancode, int action, int mods) {
   (void)from; (void)scancode;
-  if (action == GLFW_REPEAT) return;
+  if (action == GLFW_REPEAT && key == GLFW_KEY_F10) return;
   if (action == GLFW_PRESS && (key == GLFW_KEY_F11 || (key == GLFW_KEY_ENTER && (mods & GLFW_MOD_ALT)))) {
     set_fullscreen(!fullscreen);
     return;
@@ -107,7 +107,7 @@ static void on_key(GLFWwindow *from, int key, int scancode, int action, int mods
 #endif
     return;
   }
-  int down = action == GLFW_PRESS, player = controllers_keyboard_player();
+  int down = action != GLFW_RELEASE, player = controllers_keyboard_player();
   KeyControl controls[KEY_CONTROLS];
   int count = controllers_controls_for(key, controls, KEY_CONTROLS);
   // The stick keys tilt the Classic Controller's left stick, which games such as Mario
@@ -116,6 +116,7 @@ static void on_key(GLFWwindow *from, int key, int scancode, int action, int mods
   static float lean_x, lean_y;
   for (int i = 0; i < count; i++) {
     KeyControl control = controls[i];
+    if (action == GLFW_REPEAT && control != KEY_SHAKE) continue;
     if (control_buttons[control] && player >= 0) input_hold(player, control_buttons[control], down);
     if (control >= KEY_STICK_UP && control <= KEY_STICK_RIGHT && player >= 0) {
       stick[control - KEY_STICK_UP] = down;

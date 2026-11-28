@@ -15,7 +15,7 @@ RabbidsGone plays with the keyboard and mouse, or with any controller SDL3 knows
 | 1 / 2 | 1 / 2 |
 | + / - | = / - |
 | Home | H |
-| Shake the Nunchuk or Remote | Q |
+| Shake the Nunchuk and Remote (hold it) | Q |
 | Next attachment (none, Nunchuk, Classic) | F2 |
 | MotionPlus on or off | F3 |
 | Fullscreen | F11 or Alt+Enter |

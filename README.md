@@ -35,10 +35,31 @@ Picture size (internal resolution scale), aspect ratio, vertical sync, fullscree
 shader cache, volume, the remote's attachment (Nunchuk or Classic Controller), save
 backups (the newest 10 are kept) and a button for the controls (`controllers.ini`).
 They are saved in `launcher-settings.ini` beside the program. Logs go to `logs\`.
+Press **F10** while playing to open the settings window.
+
+## Controls
+
+The program simulates a Wii Remote with a Nunchuk (attached by default).
+
+| Wii control | Key or mouse |
+| --- | --- |
+| Pointer | Mouse |
+| A / B | Enter / Backspace |
+| Nunchuk stick | W A S D |
+| C / Z | C / Z |
+| D-pad | Arrow keys |
+| 1 / 2, + / -, Home | 1 / 2, = / -, H |
+| Shake (Nunchuk and Remote) | **Q** (hold it) |
+| Fullscreen / settings | F11 / F10 |
+
+Rabbids Go Home opens with "Shake the Nunchuk" and "Shake the Wii Remote": hold **Q**
+until both are OK. Controllers work through SDL3. Every key can be changed in
+`controllers.ini`; see [docs/controls.md](docs/controls.md).
 
 ## Known issues
 
-- The game stalls after frame 3 with no pictures drawn; the cause is not found yet.
+- The game is slow to load and runs at about 30 fps for now.
+- Gamepad and Wii Remote pointer emulation are untested on this game.
 - Windows only for now. Linux and Android are planned: [docs/platforms.md](docs/platforms.md).
 
 ## Building from source

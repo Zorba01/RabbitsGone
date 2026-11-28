@@ -156,7 +156,14 @@ void input_snapshot(int player, PlayerState *out) {
     if (p->ages_count < (int)(sizeof p->ages / sizeof *p->ages)) p->ages[p->ages_count++] = (float)(now - p->sampled_at) / TICKS_PER_MS;
   }
   // A shake swings the remote back and forth along its length.
-  if (now < p->shake_until) out->accel[1] += (now / (SHAKE_SWING_MS * TICKS_PER_MS)) % 2 ? SHAKE_G : -SHAKE_G;
+  if (now < p->shake_until) {
+    float swing = (now / (SHAKE_SWING_MS * TICKS_PER_MS)) % 2 ? SHAKE_G : -SHAKE_G;
+    out->accel[1] += swing;
+    // The Nunchuk shakes with the remote, for the games that ask to shake it.
+    out->nunchuk_accel[0] += swing;
+    out->nunchuk_accel[1] += swing;
+    out->nunchuk_accel[2] += swing;
+  }
   pthread_mutex_unlock(&lock);
 }
 
