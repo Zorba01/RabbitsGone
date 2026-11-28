@@ -5,11 +5,12 @@
 RabbidsGone turns the game's Wii code into a native Windows program. You bring your own
 disc image; nothing from the game is in this repository or in any release.
 
-Current version: see [`VERSION`](VERSION) and the [changelog](CHANGELOG.md).
+Current version: **0.2.2** (see [`VERSION`](VERSION) and the [changelog](CHANGELOG.md)).
+The version also shows in the launcher and in the game window's title, next to the frame rate.
+Developed by **Zorba01**.
 
-> **Status: early.** The launcher, the setup from a disc image and the settings work.
-> The game itself builds and starts, but stops after a few frames with nothing drawn
-> yet. It is not playable. See "Known issues".
+> **Status: playable, early.** The launcher, the setup from a disc image, the intro, the
+> hardware check and the game run at about 60 fps. Expect rough edges: see "Known issues".
 
 ## What you need
 
@@ -32,7 +33,8 @@ Hold **Shift** while opening to get the launcher back when "Start the game at on
 ## Settings
 
 Picture size (internal resolution scale), aspect ratio, vertical sync, fullscreen,
-shader cache, volume, the remote's attachment (Nunchuk or Classic Controller), save
+shader cache, volume, audio buffer (60 to 400 ms: raise it if the sound crackles), the
+frame rate counter, the remote's attachment (Nunchuk or Classic Controller), save
 backups (the newest 10 are kept) and a button for the controls (`controllers.ini`).
 They are saved in `launcher-settings.ini` beside the program. Logs go to `logs\`.
 Press **F1** or **F10** while playing to open the settings window; **F9** shows or hides the frame rate in the title. Volume, the frame rate display and fullscreen apply to the running game when you save; other settings apply the next start.
@@ -49,16 +51,20 @@ The program simulates a Wii Remote with a Nunchuk (attached by default).
 | C / Z | C / Z |
 | D-pad | Arrow keys |
 | 1 / 2, + / -, Home | 1 / 2, = / -, H |
-| Shake (Nunchuk and Remote) | **Q** (hold it) |
-| Fullscreen / settings | F11 / F10 |
+| Shake (Nunchuk and Remote) | **Q** (tap or hold) |
+| Fullscreen / settings / frame rate | F11 / F1 or F10 / F9 |
 
-Rabbids Go Home opens with "Shake the Nunchuk" and "Shake the Wii Remote": hold **Q**
-until both are OK. Controllers work through SDL3. Every key can be changed in
+Rabbids Go Home opens with "Shake the Nunchuk" and "Shake the Wii Remote": press **Q**
+a few times, or hold it, until both are OK. Q shakes both on all three axes.
+Controllers work through SDL3. Every key can be changed in
 `controllers.ini`; see [docs/controls.md](docs/controls.md).
 
 ## Known issues
 
-- The game is slow to load and runs at about 30 fps for now.
+- The game is slow to load the first time (the 89 MB game library is compiled to native
+  code on first start; later starts are faster).
+- Sound can still glitch during heavy moments; the audio buffer setting helps. Reports with
+  `logs\last-run.log` are welcome.
 - Gamepad and Wii Remote pointer emulation are untested on this game.
 - Windows only for now. Linux and Android are planned: [docs/platforms.md](docs/platforms.md).
 
@@ -79,4 +85,7 @@ inspired by [nebula](https://github.com/keepvaibin/nebula) and
 Full list: [CREDITS.md](CREDITS.md). The original Wii Recomp readme is kept in
 [docs/wii-recomp-readme.md](docs/wii-recomp-readme.md).
 
-Not affiliated with Nintendo or Ubisoft. No game data is included or distributed.
+RabbidsGone is a **fan project**, not affiliated with or endorsed by Ubisoft or Nintendo.
+"Rabbids" is a Ubisoft trademark. The app icon (two bunny mascots and a shopping cart) is
+original artwork, made by `recomp/tools/make_icon.py`, and does not use Ubisoft's characters.
+No game data is included or distributed.

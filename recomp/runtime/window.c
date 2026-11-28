@@ -27,6 +27,7 @@
 #include "ios.h"
 
 enum { WINDOW_HEIGHT = 720, POWER_OFF_SECONDS = 5 };
+#include "version.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -249,9 +250,9 @@ static _Atomic unsigned frames_shown;
 void window_frame_shown(void) { atomic_fetch_add_explicit(&frames_shown, 1, memory_order_relaxed); }
 
 static void update_title(double fps) {
-  char title[64];
-  if (show_fps) snprintf(title, sizeof title, "%s - %.0f FPS", WINDOW_TITLE, fps);
-  else snprintf(title, sizeof title, "%s", WINDOW_TITLE);
+  char title[96];
+  if (show_fps) snprintf(title, sizeof title, "%s %s - %.0f FPS", WINDOW_TITLE, APP_VERSION, fps);
+  else snprintf(title, sizeof title, "%s %s", WINDOW_TITLE, APP_VERSION);
   glfwSetWindowTitle(window, title);
 }
 

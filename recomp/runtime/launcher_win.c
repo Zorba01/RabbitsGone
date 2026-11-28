@@ -433,7 +433,8 @@ static void make_controls(void) {
   control(-1, "STATIC", APP_NAME, 0, 16, 10, 300, 30, 0);
   SendMessageA(items[item_count - 1].handle, WM_SETFONT, (WPARAM)big_font, 1);
   snprintf(text, sizeof text, "Version %s", APP_VERSION);
-  control(-1, "STATIC", text, SS_RIGHT, 560, 18, 184, 20, 0);
+  control(-1, "STATIC", text, SS_RIGHT, 560, 8, 184, 20, 0);
+  control(-1, "STATIC", "Developed by Zorba01", SS_RIGHT, 560, 27, 184, 18, 0);
   tabs = CreateWindowExA(0, WC_TABCONTROLA, "", WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS, 12, 48, 736, 28, window, (HMENU)ID_TABS, GetModuleHandleA(0), 0);
   SendMessageA(tabs, WM_SETFONT, (WPARAM)font, 1);
   TCITEMA tab = {TCIF_TEXT};
@@ -502,7 +503,7 @@ static void make_controls(void) {
   snprintf(text, sizeof text, APP_NAME " %s", APP_VERSION);
   control(TAB_ABOUT, "STATIC",
           "RabbidsGone plays Rabbids Go Home (Wii) on a PC, as native software, from your own copy of the game. "
-          "It holds no game data.\r\n\r\n"
+          "It holds no game data.\r\n\r\nDeveloped by Zorba01. A fan project.\r\n\r\n"
           "It is built on Wii Recomp by Zontex (https://github.com/Zontex/wii-recomp), and is free software under the "
           "GNU General Public License, version 3 or later.\r\n\r\n"
           "Not affiliated with or endorsed by Nintendo or Ubisoft.\r\n\r\n"
@@ -666,6 +667,7 @@ int launcher_run(int settings_only) {
   class_info.lpfnWndProc = window_proc;
   class_info.hInstance = GetModuleHandleA(0);
   class_info.hCursor = LoadCursorA(0, IDC_ARROW);
+  class_info.hIcon = LoadIconA(class_info.hInstance, MAKEINTRESOURCEA(1));
   dark_brush = CreateSolidBrush(COLOR_BACK);
   panel_brush = CreateSolidBrush(COLOR_PANEL);
   class_info.hbrBackground = dark_brush;

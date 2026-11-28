@@ -166,6 +166,11 @@ def main():
         lines.append(f"build obj/{symbol}.c: embed ../runtime/data/{data.name}\n  symbol = {symbol}")
         lines.append(f"build obj/{symbol}.o: cc obj/{symbol}.c")
         objects.append(f"obj/{symbol}.o")
+    if WINDOWS:
+        # The app's icon, which Explorer, the taskbar, the launcher and the game window use.
+        lines.append(f"rule rc\n  command = {(MSYS2 / 'bin/windres.exe').as_posix()} --include-dir=../runtime/win -O coff $in -o $out\n  description = $in\n")
+        lines.append("build obj/app_icon.o: rc ../runtime/win/rabbidsgone.rc | ../runtime/win/rabbidsgone.ico")
+        objects.append("obj/app_icon.o")
     lines.append(f"build {PROGRAM}{console_outputs}: link {' '.join(objects)}")
     lines.append(f"build title.{LIBRARY_SUFFIX}: link_title {' '.join(title_objects)}{title_inputs}")
     (build / "build.ninja").write_text("\n".join(lines) + "\n")

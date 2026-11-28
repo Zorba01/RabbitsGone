@@ -2,6 +2,14 @@
 
 Every release is listed here, newest first. The version number is in `VERSION`.
 
+## 0.2.2
+
+- Q now shakes the Wii Remote on all three axes for longer, so the "Shake the Wii Remote" check of the intro passes (verified in game, both rows OK).
+- The window title shows the version next to the frame rate ("RabbidsGone 0.2.2 - 60 FPS").
+- Sound: when the game's thread is held up, the audio clock now waits up to half the audio buffer (at least 40 ms) before skipping time, and the program runs at above normal priority.
+- New original app icon (two bunny mascots and a shopping cart), built into the exe, launcher and game window. "Developed by Zorba01" shows in the launcher.
+- README updated; it says plainly that this is a fan project.
+
 ## 0.2.1
 
 - The frame rate shows in the window title ("RabbidsGone - 60 FPS"); F9 or the settings turn it off.

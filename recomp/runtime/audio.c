@@ -179,6 +179,14 @@ static uint32_t blocks_per_second(void) {
 
 static uint64_t block_time(uint64_t block) { return dma_clock_start + block * TIME_BASE_HZ / blocks_per_second(); }
 
+// How long the game gets to answer: at least 40 ms, and with a bigger audio buffer up
+// to half of what the ring holds, so a stall of the intro videos' size no longer cuts
+// the sound.
+static uint32_t answer_blocks(void) {
+  uint32_t wanted = target / 2 / BLOCK_SAMPLES;
+  return wanted > ANSWER_BLOCKS ? wanted : ANSWER_BLOCKS;
+}
+
 // A new pass over the buffer waits for the game to answer the last interrupt, which is
 // when it mixes the next buffer. On a Wii the game always answers in time, but here a
 // slow step can leave it behind, and making up the time would play the same few
@@ -238,7 +246,7 @@ void audio_update(uint64_t now) {
       // letting that time go each time left New Super Mario Bros. Wii a tenth short of
       // sound, heard as a fifth of a second of silence every two seconds. Only past that
       // does the clock go on without it.
-      if (block_time(dma_blocks_done + 1 + ANSWER_BLOCKS) > now) break;
+      if (block_time(dma_blocks_done + 1 + answer_blocks()) > now) break;
       atomic_fetch_add_explicit(&times_let_go, 1, memory_order_relaxed);
       dma_clock_start = now;
       dma_blocks_done = 0;

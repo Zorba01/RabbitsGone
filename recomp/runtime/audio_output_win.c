@@ -2,6 +2,7 @@
 // already links for controllers. SDL converts from the game's sample rate and asks for
 // samples on a thread of its own.
 #include <SDL3/SDL.h>
+#include <windows.h>
 #include <stdio.h>
 
 #include "audio.h"
@@ -21,6 +22,9 @@ static void SDLCALL fill(void *unused, SDL_AudioStream *stream, int additional, 
 }
 
 int audio_output_open(void) {
+  // The game's thread mixes the sound in real time; a little extra priority keeps other
+  // programs from holding it up.
+  SetPriorityClass(GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS);
   if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
     fprintf(stderr, "sound device: %s\n", SDL_GetError());
     return 0;
