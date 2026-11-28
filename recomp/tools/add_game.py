@@ -47,7 +47,7 @@ RECOMP = ROOT / "recomp"
 CONSOLE_BUILD = RECOMP / "build"
 GAMES = ROOT / "games"
 LIBRARY = {"darwin": "title.dylib", "win32": "title.dll"}.get(sys.platform, "title.so")
-PROGRAM = "RabbidsGone.exe" if sys.platform == "win32" else "wii-recomp"
+PROGRAM = "RabbitsGone.exe" if sys.platform == "win32" else "wii-recomp"
 if sys.platform == "win32":
     # MSYS2's clang and ninja, and the libraries the console loads, ahead of anything else.
     MSYS2_BIN = Path(os.environ.get("MSYS2_ROOT", "C:/msys64")) / "clang64/bin"

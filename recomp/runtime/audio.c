@@ -53,6 +53,7 @@ static uint32_t target = START_TARGET_SAMPLES;  // These two are the output side
 static uint32_t target_step = TARGET_STEP_SAMPLES, max_target = MAX_TARGET_SAMPLES;
 static _Atomic int output_volume = 100;
 static int refilling = 1;
+static float read_frac;  // The output side's: how far past the sample at `played` it is reading.
 static FILE *wave;
 static uint32_t wave_bytes;
 // What the ring went through, counted by whichever side sees it and read once a second
@@ -146,16 +147,23 @@ void audio_pull(int16_t *output, uint32_t samples) {
     sound_began = 1;
     if (waiting < atomic_load_explicit(&fill_low, memory_order_relaxed)) atomic_store_explicit(&fill_low, waiting, memory_order_relaxed);
     if (waiting > atomic_load_explicit(&fill_high, memory_order_relaxed)) atomic_store_explicit(&fill_high, waiting, memory_order_relaxed);
-    if (waiting > target + DRIFT_MARGIN) { position++; waiting--; }
-    else if (waiting < target - DRIFT_MARGIN && waiting > 0) { position--; waiting++; }
-    for (; done < samples && waiting; done++, waiting--, position++) {
-      uint32_t at = position % RING_SAMPLES * AUDIO_CHANNELS;
-      output[done * AUDIO_CHANNELS] = ring[at];
-      output[done * AUDIO_CHANNELS + 1] = ring[at + 1];
+    float error = ((float)waiting - (float)target) / (float)target;
+    if (error > 1) error = 1;
+    if (error < -1) error = -1;
+    // Reading a hair fast or slow, with the neighbouring samples blended, brings the ring
+    // back to its target without the click a skipped sample makes sixty times a second.
+    float step = 1 + error * 0.006f;
+    for (; done < samples && waiting > 1; done++) {
+      uint32_t at = position % RING_SAMPLES * AUDIO_CHANNELS, next = (position + 1) % RING_SAMPLES * AUDIO_CHANNELS;
+      output[done * AUDIO_CHANNELS] = (int16_t)(ring[at] + (ring[next] - ring[at]) * read_frac);
+      output[done * AUDIO_CHANNELS + 1] = (int16_t)(ring[at + 1] + (ring[next + 1] - ring[at + 1]) * read_frac);
+      read_frac += step;
+      while (read_frac >= 1 && waiting > 1) { read_frac -= 1; position++; waiting--; }
     }
     atomic_store_explicit(&played, position, memory_order_release);
   }
   if (done < samples) {
+    read_frac = 0;
     if (!refilling) atomic_fetch_add_explicit(&ran_dry, 1, memory_order_relaxed);
     if (sound_began) atomic_fetch_add_explicit(&silence_played, samples - done, memory_order_relaxed);
     if (!refilling && target < max_target) target += target_step;

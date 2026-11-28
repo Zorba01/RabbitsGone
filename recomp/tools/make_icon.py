@@ -1,8 +1,8 @@
-"""Draws the RabbidsGone icon: two original bunny mascots and a shopping cart.
+"""Draws the Rabbits Gone icon: a gold shopping cart with bunny-ear silhouettes on a dark badge.
 
-One list of shapes makes both the SVG (recomp/runtime/win/rabbidsgone.svg) and the
-Windows icon (rabbidsgone.ico, which needs Pillow: pip install pillow). The mascots are
-our own design and aren't meant to look like anyone else's characters.
+One list of shapes makes both the SVG (recomp/runtime/win/rabbitsgone.svg) and the
+Windows icon (rabbitsgone.ico, which needs Pillow: pip install pillow). The design is
+our own and isn't meant to look like anyone else's characters.
 
     python3 recomp/tools/make_icon.py
 """
@@ -11,47 +11,40 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parents[1] / "runtime" / "win"
 SIZE = 256
 
-# (kind, fill or stroke colour, numbers...)
-SHAPES = [
-    ("round_rect", "#2b2f4a", 8, 8, 248, 248, 48),
-    # Left bunny: mint, tall ears, sleepy.
-    ("ellipse", "#7fe0b0", 96, 62, 11, 38),
-    ("ellipse", "#7fe0b0", 126, 56, 11, 38),
-    ("ellipse", "#ffb3c7", 96, 66, 5, 24),
-    ("ellipse", "#ffb3c7", 126, 60, 5, 24),
-    ("ellipse", "#7fe0b0", 111, 112, 38, 34),
-    ("ellipse", "#ffffff", 100, 108, 7, 8),
-    ("ellipse", "#ffffff", 122, 108, 7, 8),
-    ("ellipse", "#1c1c2e", 101, 110, 4, 5),
-    ("ellipse", "#1c1c2e", 121, 110, 4, 5),
-    ("ellipse", "#ff7fa3", 111, 121, 4, 3),
-    ("line", "#1c1c2e", 4, [(103, 127), (111, 132), (119, 127)]),
-    # Right bunny: lavender, round ears, a bow tie.
-    ("ellipse", "#b79cff", 152, 82, 15, 15),
-    ("ellipse", "#b79cff", 196, 82, 15, 15),
-    ("ellipse", "#ffb3c7", 152, 84, 8, 8),
-    ("ellipse", "#ffb3c7", 196, 84, 8, 8),
-    ("ellipse", "#b79cff", 174, 116, 34, 30),
-    ("ellipse", "#ffffff", 163, 111, 7, 8),
-    ("ellipse", "#ffffff", 185, 111, 7, 8),
-    ("ellipse", "#1c1c2e", 164, 113, 4, 5),
-    ("ellipse", "#1c1c2e", 184, 113, 4, 5),
-    ("ellipse", "#ff7fa3", 174, 123, 4, 3),
-    ("rect", "#ffffff", 169, 128, 179, 138),
-    ("polygon", "#ff5a5a", [(174, 146), (156, 136), (156, 156)]),
-    ("polygon", "#ff5a5a", [(174, 146), (192, 136), (192, 156)]),
-    # The cart.
-    ("polygon", "#f2b632", [(58, 140), (218, 140), (198, 196), (78, 196)]),
-    ("line", "#d98e1a", 4, [(98, 146), (104, 190)]),
-    ("line", "#d98e1a", 4, [(138, 146), (138, 190)]),
-    ("line", "#d98e1a", 4, [(178, 146), (172, 190)]),
-    ("line", "#e8e8f0", 10, [(24, 100), (50, 100), (80, 206), (200, 206)]),
-    ("ellipse", "#e8e8f0", 100, 226, 13, 13),
-    ("ellipse", "#e8e8f0", 180, 226, 13, 13),
-    ("ellipse", "#2b2f4a", 100, 226, 5, 5),
-    ("ellipse", "#2b2f4a", 180, 226, 5, 5),
-]
+GOLD, DARK, GOLD_DEEP = "#e8b53a", "#15151c", "#b98a1c"
 
+
+def tilted_ellipse(cx, cy, rx, ry, degrees, steps=48):
+    """An ellipse turned by some degrees, as polygon points."""
+    import math
+    turn = math.radians(degrees)
+    points = []
+    for i in range(steps):
+        a = 2 * math.pi * i / steps
+        x, y = rx * math.cos(a), ry * math.sin(a)
+        points.append((round(cx + x * math.cos(turn) - y * math.sin(turn), 1),
+                       round(cy + x * math.sin(turn) + y * math.cos(turn), 1)))
+    return points
+
+
+# (kind, fill or stroke colour, numbers...)
+# A flat badge: a shopping cart with two tall bunny-ear silhouettes rising out of the basket.
+SHAPES = [
+    ("round_rect", GOLD, 6, 6, 250, 250, 56),
+    ("round_rect", DARK, 16, 16, 240, 240, 47),
+    ("polygon", GOLD, tilted_ellipse(100, 84, 17, 56, -13)),
+    ("polygon", GOLD, tilted_ellipse(156, 84, 17, 56, 13)),
+    ("polygon", DARK, tilted_ellipse(100, 88, 6, 36, -13)),
+    ("polygon", DARK, tilted_ellipse(156, 88, 6, 36, 13)),
+    ("polygon", GOLD, [(52, 130), (206, 130), (182, 188), (76, 188)]),
+    ("line", DARK, 6, [(86, 148), (172, 148)]),
+    ("line", DARK, 6, [(80, 166), (176, 166)]),
+    ("line", GOLD, 12, [(30, 100), (56, 100), (80, 204), (190, 204)]),
+    ("ellipse", GOLD, 100, 224, 12, 12),
+    ("ellipse", GOLD, 172, 224, 12, 12),
+    ("ellipse", DARK, 100, 224, 4, 4),
+    ("ellipse", DARK, 172, 224, 4, 4),
+]
 
 def svg():
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE}" height="{SIZE}" viewBox="0 0 {SIZE} {SIZE}">']
@@ -107,11 +100,11 @@ def render(scale=4):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "rabbidsgone.svg").write_text(svg())
+    (OUT / "rabbitsgone.svg").write_text(svg())
     image = render()
-    image.save(OUT / "rabbidsgone.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-    image.save(OUT / "rabbidsgone_preview.png")
-    print("wrote", OUT / "rabbidsgone.ico")
+    image.save(OUT / "rabbitsgone.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+    image.save(OUT / "rabbitsgone_preview.png")
+    print("wrote", OUT / "rabbitsgone.ico")
 
 
 if __name__ == "__main__":

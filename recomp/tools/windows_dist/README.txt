@@ -1,7 +1,7 @@
-RabbidsGone
+Rabbits Gone
 ===========
 
-RabbidsGone plays Rabbids Go Home (Wii) on a Windows PC, from your own copy of the game.
+Rabbits Gone plays Rabbids Go Home (Wii) on a Windows PC, from your own copy of the game.
 It is built on Wii Recomp (https://github.com/Zontex/wii-recomp), and is free software
 under the GPL-3.0-or-later. This folder holds no game data.
 
@@ -17,7 +17,7 @@ What you need
 
 Set up (once)
 -------------
-Double-click RabbidsGone.exe. The launcher opens: pick your disc image (or drop it on the
+Double-click RabbitsGone.exe. The launcher opens: pick your disc image (or drop it on the
 window) and press "Add this game". It installs Python and the MSYS2 compiler with winget
 if they are missing (it asks first), then extracts the disc, translates the game and
 builds it, which takes a few minutes, and leaves games\<game ID>.wrd. "Add Game.cmd" does
@@ -25,10 +25,10 @@ the same without the window.
 
 Play
 ----
-Open RabbidsGone.exe, choose the game and press Play. The Settings tab holds the picture
+Open RabbitsGone.exe, choose the game and press Play. The Settings tab holds the picture
 size, aspect ratio, vertical sync, fullscreen, shader cache, volume and the remote's
 attachment, and opens controllers.ini for the controls. You can also drag a .wrd file
-onto RabbidsGone.exe, or start it from a terminal with the .wrd as its argument.
+onto RabbitsGone.exe, or start it from a terminal with the .wrd as its argument.
 
 Keys: Enter is A, the arrows are the D-pad, the mouse points; see recomp\README.md for
 the rest. controllers.ini (made on the first run) sets the controls. F11 or Alt+Enter
@@ -36,5 +36,5 @@ is full screen. Saves go to the saves folder here.
 
 Problems
 --------
-Run RabbidsGone.exe from a terminal to see its messages. Lines starting "gap:" name
+Run RabbitsGone.exe from a terminal to see its messages. Lines starting "gap:" name
 something the game used that isn't built yet; please report them.

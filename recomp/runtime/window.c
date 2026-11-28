@@ -31,7 +31,7 @@ enum { WINDOW_HEIGHT = 720, POWER_OFF_SECONDS = 5 };
 
 #ifdef _WIN32
 #include <windows.h>
-#define WINDOW_TITLE "RabbidsGone"
+#define WINDOW_TITLE "Rabbits Gone"
 #else
 #define WINDOW_TITLE "Wii Recomp"
 #endif
@@ -128,7 +128,7 @@ static void on_key(GLFWwindow *from, int key, int scancode, int action, int mods
   static float lean_x, lean_y;
   for (int i = 0; i < count; i++) {
     KeyControl control = controls[i];
-    if (action == GLFW_REPEAT && control != KEY_SHAKE) continue;
+    if (action == GLFW_REPEAT) continue;
     if (control_buttons[control] && player >= 0) input_hold(player, control_buttons[control], down);
     if (control >= KEY_STICK_UP && control <= KEY_STICK_RIGHT && player >= 0) {
       stick[control - KEY_STICK_UP] = down;

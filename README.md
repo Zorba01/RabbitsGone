@@ -1,8 +1,8 @@
-# RabbidsGone
+# Rabbits Gone
 
 **Rabbids Go Home (Wii) on your PC, from your own copy of the game.**
 
-RabbidsGone turns the game's Wii code into a native Windows program. You bring your own
+Rabbits Gone turns the game's Wii code into a native Windows program. You bring your own
 disc image; nothing from the game is in this repository or in any release.
 
 Current version: **0.2.2** (see [`VERSION`](VERSION) and the [changelog](CHANGELOG.md)).
@@ -22,7 +22,7 @@ Developed by **Zorba01**.
 ## How to use it
 
 1. Download the latest release and unzip it anywhere you can write to.
-2. Open `RabbidsGone.exe`. The launcher appears.
+2. Open `RabbitsGone.exe`. The launcher appears.
 3. Pick your disc image (or drop it on the window) and press **Add this game**. The first
    time it offers to install Python and the MSYS2 compiler with winget, then extracts
    the disc, translates and builds the game. It takes a few minutes and runs once.
@@ -78,14 +78,14 @@ Releases: [docs/releasing.md](docs/releasing.md).
 
 ## Credits and licence
 
-RabbidsGone is built on **[Wii Recomp](https://github.com/Zontex/wii-recomp)** by Zontex,
+Rabbits Gone is built on **[Wii Recomp](https://github.com/Zontex/wii-recomp)** by Zontex,
 and is free software under the **GPL-3.0-or-later** (see `LICENSE`). The launcher design is
 inspired by [nebula](https://github.com/keepvaibin/nebula) and
 [NSMBWiicompiled](https://github.com/ral1009/NSMBWiicompiled). No code was copied from them.
 Full list: [CREDITS.md](CREDITS.md). The original Wii Recomp readme is kept in
 [docs/wii-recomp-readme.md](docs/wii-recomp-readme.md).
 
-RabbidsGone is a **fan project**, not affiliated with or endorsed by Ubisoft or Nintendo.
+Rabbits Gone is a **fan project**, not affiliated with or endorsed by Ubisoft or Nintendo.
 "Rabbids" is a Ubisoft trademark. The app icon (two bunny mascots and a shopping cart) is
 original artwork, made by `recomp/tools/make_icon.py`, and does not use Ubisoft's characters.
 No game data is included or distributed.

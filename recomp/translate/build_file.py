@@ -55,7 +55,7 @@ PLATFORMS = {
 if WINDOWS:
     COMMON_LINK_FLAGS = "-lglfw3 -lm -lpthread"
 LIBRARY_SUFFIX = {"darwin": "dylib", "win32": "dll"}.get(sys.platform, "so")
-PROGRAM = "RabbidsGone.exe" if WINDOWS else "wii-recomp"  # The Windows console is the standalone RabbidsGone app.
+PROGRAM = "RabbitsGone.exe" if WINDOWS else "wii-recomp"  # The Windows console is the standalone Rabbits Gone app.
 # The console must export what translated code calls, and the title must be able to call it.
 # On Windows a library names what it takes from the program at link time, so the console
 # writes an import library, and the title links against it and exports only its description.
@@ -169,7 +169,7 @@ def main():
     if WINDOWS:
         # The app's icon, which Explorer, the taskbar, the launcher and the game window use.
         lines.append(f"rule rc\n  command = {(MSYS2 / 'bin/windres.exe').as_posix()} --include-dir=../runtime/win -O coff $in -o $out\n  description = $in\n")
-        lines.append("build obj/app_icon.o: rc ../runtime/win/rabbidsgone.rc | ../runtime/win/rabbidsgone.ico")
+        lines.append("build obj/app_icon.o: rc ../runtime/win/rabbitsgone.rc | ../runtime/win/rabbitsgone.ico")
         objects.append("obj/app_icon.o")
     lines.append(f"build {PROGRAM}{console_outputs}: link {' '.join(objects)}")
     lines.append(f"build title.{LIBRARY_SUFFIX}: link_title {' '.join(title_objects)}{title_inputs}")

@@ -1,6 +1,6 @@
 # Controls
 
-RabbidsGone plays with the keyboard and mouse, or with any controller SDL3 knows (Xbox, PlayStation, Switch Pro and so on). Plug the controller in before or while playing. Rabbids Go Home needs a Wii Remote and a Nunchuk, and the program simulates both.
+Rabbits Gone plays with the keyboard and mouse, or with any controller SDL3 knows (Xbox, PlayStation, Switch Pro and so on). Plug the controller in before or while playing. Rabbids Go Home needs a Wii Remote and a Nunchuk, and the program simulates both.
 
 ## Keyboard and mouse (default)
 

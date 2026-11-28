@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Packs the Windows app into dist/RabbidsGone/, a folder that runs by itself.
+"""Packs the Windows app into dist/RabbitsGone/, a folder that runs by itself.
 
 Usage: recomp/tools/package_windows.py [--game games/<ID>.wrd]
 
-The folder holds RabbidsGone.exe, the DLLs it loads, the translator and runtime sources
+The folder holds RabbitsGone.exe, the DLLs it loads, the translator and runtime sources
 that "Add Game.cmd" needs to turn a player's own disc into a game, and a README. It holds
 no game data. --game also copies a game image you made yourself into games/, for testing
 on your own computer; dist/ is ignored by git.
@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RECOMP = ROOT / "recomp"
-DIST = ROOT / "dist" / "RabbidsGone"
+DIST = ROOT / "dist" / "RabbitsGone"
 MSYS2_BIN = Path("C:/msys64/clang64/bin")
 SYSTEM_DLLS = re.compile(r"^(KERNEL32|WINMM|vulkan-1|api-ms-win-.*|ntdll|USER32|GDI32|SHELL32|ADVAPI32|msvcrt|WS2_32|IPHLPAPI|ole32|OLEAUT32|SETUPAPI|IMM32|VERSION|combase|bcrypt|CFGMGR32|Secur32|WINMM|dxgi|d3d11)\.dll$", re.I)
 
@@ -43,7 +43,7 @@ def main():
     parser = argparse.ArgumentParser(description="Pack the Windows app.")
     parser.add_argument("--game", type=Path, help="also copy this game image you made, for testing here")
     options = parser.parse_args()
-    exe = RECOMP / "build" / "RabbidsGone.exe"
+    exe = RECOMP / "build" / "RabbitsGone.exe"
     if not exe.is_file():
         sys.exit(f"{exe} isn't built; run recomp/tools/add_game.py first")
     shutil.rmtree(DIST, ignore_errors=True)

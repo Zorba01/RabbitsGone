@@ -1,5 +1,5 @@
 // The launcher window, for Windows: pick a disc image, build the game from it, change the
-// settings, press Play. It runs inside RabbidsGone.exe when that is opened with no game.
+// settings, press Play. It runs inside RabbitsGone.exe when that is opened with no game.
 // Everything it decides lives in launcher_settings.c, so a Linux or Android launcher only
 // needs its own window code; see docs/platforms.md.
 #define WIN32_LEAN_AND_MEAN
@@ -502,7 +502,7 @@ static void make_controls(void) {
 
   snprintf(text, sizeof text, APP_NAME " %s", APP_VERSION);
   control(TAB_ABOUT, "STATIC",
-          "RabbidsGone plays Rabbids Go Home (Wii) on a PC, as native software, from your own copy of the game. "
+          "Rabbits Gone plays Rabbids Go Home (Wii) on a PC, as native software, from your own copy of the game. "
           "It holds no game data.\r\n\r\nDeveloped by Zorba01. A fan project.\r\n\r\n"
           "It is built on Wii Recomp by Zontex (https://github.com/Zontex/wii-recomp), and is free software under the "
           "GNU General Public License, version 3 or later.\r\n\r\n"
@@ -641,7 +641,7 @@ static void use_visual_styles(void) {
       "processorArchitecture=\"*\" publicKeyToken=\"6595b64144ccf1df\" language=\"*\"/></dependentAssembly></dependency></assembly>";
   char path[MAX_PATH];
   GetTempPathA(sizeof path, path);
-  strcat(path, "RabbidsGone-controls.manifest");
+  strcat(path, "RabbitsGone-controls.manifest");
   FILE *file = fopen(path, "wb");
   if (!file) return;
   fwrite(manifest, 1, sizeof manifest - 1, file);
@@ -671,7 +671,7 @@ int launcher_run(int settings_only) {
   dark_brush = CreateSolidBrush(COLOR_BACK);
   panel_brush = CreateSolidBrush(COLOR_PANEL);
   class_info.hbrBackground = dark_brush;
-  class_info.lpszClassName = "RabbidsGoneLauncher";
+  class_info.lpszClassName = "RabbitsGoneLauncher";
   RegisterClassA(&class_info);
   RECT size = {0, 0, 760, 580};
   AdjustWindowRect(&size, WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX, FALSE);

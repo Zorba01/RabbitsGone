@@ -11,7 +11,7 @@
 #include "cpu.h"
 #include "input.h"
 
-enum { PRESS_MS = 100, SHAKE_MS = 700, SHAKE_SWING_MS = 50, TICKS_PER_MS = 60750 };
+enum { PRESS_MS = 100, SHAKE_MS = 500, SHAKE_SWING_MS = 60, TICKS_PER_MS = 60750 };
 static const float SHAKE_G = 2.5f;  // Well past what KPAD counts as a shake.
 
 typedef struct {
@@ -157,7 +157,9 @@ void input_snapshot(int player, PlayerState *out) {
   }
   // A shake swings the remote back and forth along its length.
   if (now < p->shake_until) {
-    float swing = (now / (SHAKE_SWING_MS * TICKS_PER_MS)) % 2 ? SHAKE_G : -SHAKE_G;
+    // One pulse fades out over SHAKE_MS, so holding the key never leaves the remote shaking.
+    float left = (float)(p->shake_until - now) / (SHAKE_MS * TICKS_PER_MS);
+    float swing = ((now / (SHAKE_SWING_MS * TICKS_PER_MS)) % 2 ? SHAKE_G : -SHAKE_G) * (0.35f + 0.65f * left);
     out->accel[0] += swing;
     out->accel[1] += swing;
     out->accel[2] += swing;
@@ -218,7 +220,12 @@ void input_nunchuk_accel(int player, const float accel[3]) {
 void input_shake(int player) {
   if (!valid(player)) return;
   pthread_mutex_lock(&lock);
-  players[player].shake_until = time_base() + SHAKE_MS * TICKS_PER_MS;
+  uint64_t now = time_base();
+  if (now < players[player].shake_until) {
+    pthread_mutex_unlock(&lock);
+    return;
+  }
+  players[player].shake_until = now + SHAKE_MS * TICKS_PER_MS;
   pthread_mutex_unlock(&lock);
 }
 

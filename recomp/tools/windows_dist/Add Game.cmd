@@ -1,5 +1,5 @@
 @echo off
-rem Turns your own copy of the game into games\<game ID>.wrd, which RabbidsGone.exe plays.
+rem Turns your own copy of the game into games\<game ID>.wrd, which RabbitsGone.exe plays.
 rem Drag a disc image onto this file, or run it and pick one.
 setlocal
 cd /d "%~dp0"
@@ -15,5 +15,5 @@ if "%DISC%"=="" (echo No disc image chosen. & pause & exit /b 1)
 python recomp\tools\add_game.py "%DISC%"
 if errorlevel 1 (echo. & echo Adding the game failed; see the messages above. & pause & exit /b 1)
 echo.
-echo Done. Start RabbidsGone.exe to play.
+echo Done. Start RabbitsGone.exe to play.
 pause
