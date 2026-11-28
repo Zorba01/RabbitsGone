@@ -50,6 +50,8 @@ static uint64_t dma_clock_start, dma_blocks_done, start_interrupt_at;
 static int16_t ring[RING_SAMPLES * AUDIO_CHANNELS];
 static _Atomic uint32_t written, played;
 static uint32_t target = START_TARGET_SAMPLES;  // These two are the output side's.
+static uint32_t target_step = TARGET_STEP_SAMPLES, max_target = MAX_TARGET_SAMPLES;
+static _Atomic int output_volume = 100;
 static int refilling = 1;
 static FILE *wave;
 static uint32_t wave_bytes;
@@ -88,7 +90,27 @@ static void save_samples(const int16_t *samples, uint32_t count) {
   write_wave_header();
 }
 
+void audio_set_volume(int percent) {
+  if (percent < 0) percent = 0;
+  if (percent > 200) percent = 200;
+  atomic_store_explicit(&output_volume, percent, memory_order_relaxed);
+}
+
 void audio_start(void) {
+  const char *asked_volume = getenv("WII_RECOMP_VOLUME");
+  if (asked_volume) audio_set_volume(atoi(asked_volume));
+  // WII_RECOMP_AUDIO_BUFFER is the milliseconds of sound kept ready (60 to 400): more
+  // rides out a slow step of the game without a gap, at a little more delay.
+  const char *buffer = getenv("WII_RECOMP_AUDIO_BUFFER");
+  if (buffer && atoi(buffer) > 0) {
+    int ms = atoi(buffer);
+    if (ms < 60) ms = 60;
+    if (ms > 400) ms = 400;
+    target = (uint32_t)ms * (AUDIO_SAMPLE_RATE / 1000);
+    target_step = target / 3;
+    max_target = target * 2 > MAX_TARGET_SAMPLES ? target * 2 : MAX_TARGET_SAMPLES;
+    if (max_target > RING_SAMPLES - 2048) max_target = RING_SAMPLES - 2048;
+  }
   const char *path = getenv("WII_RECOMP_AUDIO_WAV");
   if (path) wave = fopen(path, "wb");
   if (wave) write_wave_header();
@@ -102,14 +124,7 @@ static void push_samples(const int16_t *samples, uint32_t count) {
     atomic_fetch_add_explicit(&samples_dropped, count, memory_order_relaxed);
     return;
   }
-  // WII_RECOMP_VOLUME is a percentage, 100 by default; the launcher's volume slider sets it.
-  static int volume = -1;
-  if (volume < 0) {
-    const char *asked = getenv("WII_RECOMP_VOLUME");
-    volume = asked ? atoi(asked) : 100;
-    if (volume < 0) volume = 0;
-    if (volume > 200) volume = 200;
-  }
+  int volume = atomic_load_explicit(&output_volume, memory_order_relaxed);
   for (uint32_t i = 0; i < count; i++) {
     uint32_t at = (position + i) % RING_SAMPLES * AUDIO_CHANNELS;
     for (int channel = 0; channel < 2; channel++) {
@@ -143,7 +158,7 @@ void audio_pull(int16_t *output, uint32_t samples) {
   if (done < samples) {
     if (!refilling) atomic_fetch_add_explicit(&ran_dry, 1, memory_order_relaxed);
     if (sound_began) atomic_fetch_add_explicit(&silence_played, samples - done, memory_order_relaxed);
-    if (!refilling && target < MAX_TARGET_SAMPLES) target += TARGET_STEP_SAMPLES;
+    if (!refilling && target < max_target) target += target_step;
     refilling = 1;
     memset(output + done * AUDIO_CHANNELS, 0, (samples - done) * AUDIO_CHANNELS * sizeof(int16_t));
   }

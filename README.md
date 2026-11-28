@@ -35,7 +35,7 @@ Picture size (internal resolution scale), aspect ratio, vertical sync, fullscree
 shader cache, volume, the remote's attachment (Nunchuk or Classic Controller), save
 backups (the newest 10 are kept) and a button for the controls (`controllers.ini`).
 They are saved in `launcher-settings.ini` beside the program. Logs go to `logs\`.
-Press **F10** while playing to open the settings window.
+Press **F1** or **F10** while playing to open the settings window; **F9** shows or hides the frame rate in the title. Volume, the frame rate display and fullscreen apply to the running game when you save; other settings apply the next start.
 
 ## Controls
 

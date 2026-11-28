@@ -21,7 +21,7 @@
 enum {
   ID_TABS = 100, ID_LIST, ID_PLAY, ID_PATH, ID_BROWSE, ID_ADD, ID_STATUS, ID_PROGRESS, ID_LOG,
   ID_SCALE, ID_ASPECT, ID_VSYNC, ID_ATTACH, ID_FULLSCREEN, ID_SHADERS, ID_BACKUPS, ID_AUTOPLAY,
-  ID_VOLUME, ID_VOLUME_TEXT, ID_CONTROLS, ID_FOLDER, ID_SAVE, ID_SAVED, ID_ABOUT_TEXT
+  ID_FPS, ID_AUDIO_BUFFER, ID_VOLUME, ID_VOLUME_TEXT, ID_CONTROLS, ID_FOLDER, ID_SAVE, ID_SAVED, ID_ABOUT_TEXT
 };
 enum { TAB_PLAY, TAB_SETTINGS, TAB_ABOUT };
 static int start_tab = TAB_PLAY;
@@ -43,6 +43,12 @@ static struct { HWND handle; int tab; } items[64];
 static int item_count;
 
 static HWND control(int tab, const char *class_name, const char *text, DWORD style, int x, int y, int w, int h, int id) {
+  // A themed checkbox ignores the dark colours, so its label is a separate text.
+  if (class_name[0] == 'B' && (style & BS_AUTOCHECKBOX) == BS_AUTOCHECKBOX && text[0]) {
+    control(tab, "STATIC", text, SS_NOTIFY, x + 24, y + 3, w - 24, 20, 0);
+    text = "";
+    w = 20;
+  }
   HWND handle = CreateWindowExA(0, class_name, text, WS_CHILD | WS_VISIBLE | style, x, y, w, h, window, (HMENU)(INT_PTR)id,
                                 GetModuleHandleA(0), 0);
   SendMessageA(handle, WM_SETFONT, (WPARAM)font, 1);
@@ -108,6 +114,8 @@ static void settings_collect(void) {
   settings.save_backups = IsDlgButtonChecked(window, ID_BACKUPS) == BST_CHECKED;
   settings.auto_play = IsDlgButtonChecked(window, ID_AUTOPLAY) == BST_CHECKED;
   settings.volume = (int)SendMessageA(item(ID_VOLUME), TBM_GETPOS, 0, 0);
+  settings.show_fps = IsDlgButtonChecked(window, ID_FPS) == BST_CHECKED;
+  combo_read(ID_AUDIO_BUFFER, settings.audio_buffer, sizeof settings.audio_buffer);
 }
 
 // ---- playing -------------------------------------------------------------------
@@ -420,7 +428,7 @@ static void open_controllers(void) {
 static void make_controls(void) {
   const int top = 84;
   static const char *scales[] = {"1", "3/2", "2", "5/2", "3", "4"}, *aspects[] = {"16:9", "4:3"}, *syncs[] = {"on", "off", "mailbox"},
-                    *attachments[] = {"nunchuk", "classic", "none"};
+                    *attachments[] = {"nunchuk", "classic", "none"}, *buffers[] = {"60", "100", "150", "200", "300", "400"};
   char text[64];
   control(-1, "STATIC", APP_NAME, 0, 16, 10, 300, 30, 0);
   SendMessageA(items[item_count - 1].handle, WM_SETFONT, (WPARAM)big_font, 1);
@@ -471,6 +479,13 @@ static void make_controls(void) {
   CheckDlgButton(window, ID_SHADERS, settings.shader_cache);
   CheckDlgButton(window, ID_BACKUPS, settings.save_backups);
   CheckDlgButton(window, ID_AUTOPLAY, settings.auto_play);
+  control(TAB_SETTINGS, "BUTTON", "Show the frame rate in the window title (F9 switches while playing)", BS_AUTOCHECKBOX, 16, y + 104, 600, 22, ID_FPS);
+  CheckDlgButton(window, ID_FPS, settings.show_fps);
+  y += 22;
+  control(TAB_SETTINGS, "STATIC", "Audio buffer (ms)", 0, 16, y + 154, 220, 20, 0);
+  control(TAB_SETTINGS, "COMBOBOX", "", CBS_DROPDOWNLIST | WS_VSCROLL, 244, y + 150, 120, 200, ID_AUDIO_BUFFER);
+  combo_fill(ID_AUDIO_BUFFER, buffers, 6, settings.audio_buffer);
+  control(TAB_SETTINGS, "STATIC", "Raise it if you hear crackling.", 0, 376, y + 154, 370, 20, 0);
   control(TAB_SETTINGS, "STATIC", "Volume (percent)", 0, 16, y + 112, 220, 20, 0);
   control(TAB_SETTINGS, TRACKBAR_CLASSA, "", TBS_AUTOTICKS, 244, y + 106, 300, 32, ID_VOLUME);
   SendMessageA(item(ID_VOLUME), TBM_SETRANGE, 1, MAKELPARAM(0, 200));
@@ -478,11 +493,11 @@ static void make_controls(void) {
   SendMessageA(item(ID_VOLUME), TBM_SETPOS, 1, settings.volume);
   snprintf(text, sizeof text, "%d", settings.volume);
   control(TAB_SETTINGS, "STATIC", text, 0, 556, y + 112, 60, 20, ID_VOLUME_TEXT);
-  control(TAB_SETTINGS, "BUTTON", "Edit the controls...", 0, 16, y + 152, 200, 30, ID_CONTROLS);
-  control(TAB_SETTINGS, "BUTTON", "Open the game folder", 0, 228, y + 152, 200, 30, ID_FOLDER);
-  control(TAB_SETTINGS, "BUTTON", "Save settings", 0, 16, y + 196, 200, 30, ID_SAVE);
-  control(TAB_SETTINGS, "STATIC", "", 0, 228, y + 202, 300, 20, ID_SAVED);
-  control(TAB_SETTINGS, "STATIC", "Enhancements and mods will get their own section here in later versions.", 0, 16, y + 244, 728, 20, 0);
+  control(TAB_SETTINGS, "BUTTON", "Edit the controls...", 0, 16, y + 190, 200, 30, ID_CONTROLS);
+  control(TAB_SETTINGS, "BUTTON", "Open the game folder", 0, 228, y + 190, 200, 30, ID_FOLDER);
+  control(TAB_SETTINGS, "BUTTON", "Save settings", 0, 16, y + 230, 200, 30, ID_SAVE);
+  control(TAB_SETTINGS, "STATIC", "", 0, 228, y + 236, 300, 20, ID_SAVED);
+  control(TAB_SETTINGS, "STATIC", "A running game picks up volume, frame rate display and fullscreen at once; the rest next start.", 0, 16, y + 270, 728, 20, 0);
 
   snprintf(text, sizeof text, APP_NAME " %s", APP_VERSION);
   control(TAB_ABOUT, "STATIC",

@@ -11,6 +11,7 @@ enum { NOTE_PEEK, NOTE_POKE, NOTE_BOX, NOTE_TOUCH, NOTE_TOKEN_READ, NOTE_COUNT }
 void stage_note(int kind);
 void stage_add(int stage, uint64_t ticks);
 void stage_frame(float gap_ms);
+void window_frame_shown(void);  // Counts a screen refresh (VI field) for the title's frame rate (window.c).
 void stage_shown(void);  // A picture reached the window, which can be later than the frame that made it.
 // Called once by each thread that may be sampled: the game's (0) and the graphics thread (1).
 // With WII_RECOMP_SLOW_SAMPLES set (Linux), the game's thread is sampled ten thousand times a second, and each slow frame's line is followed by where the

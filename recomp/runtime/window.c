@@ -12,10 +12,13 @@
 #include <objc/runtime.h>
 #endif
 #include <signal.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "audio.h"
 #include "console.h"
+#include "launcher.h"
 #include "controllers.h"
 #include "gx_backend.h"
 #include "hardware.h"
@@ -34,6 +37,8 @@ enum { WINDOW_HEIGHT = 720, POWER_OFF_SECONDS = 5 };
 
 static GLFWwindow *window;
 static int frame_width, frame_height;
+static int show_fps;
+static void update_title(double fps);
 
 // What each keyboard control presses on the keyboard's player's remote. C and Z work the
 // Nunchuk's buttons, and by default the same keys work the Classic Controller's R and ZL;
@@ -85,14 +90,20 @@ static void set_fullscreen(int on) {
 
 static void on_key(GLFWwindow *from, int key, int scancode, int action, int mods) {
   (void)from; (void)scancode;
-  if (action == GLFW_REPEAT && key == GLFW_KEY_F10) return;
+  if (action == GLFW_REPEAT && (key == GLFW_KEY_F10 || key == GLFW_KEY_F1 || key == GLFW_KEY_F9)) return;
+  if (action == GLFW_PRESS && key == GLFW_KEY_F9) {
+    show_fps = !show_fps;
+    update_title(0);
+    return;
+  }
   if (action == GLFW_PRESS && (key == GLFW_KEY_F11 || (key == GLFW_KEY_ENTER && (mods & GLFW_MOD_ALT)))) {
     set_fullscreen(!fullscreen);
     return;
   }
-  if (action == GLFW_PRESS && key == GLFW_KEY_F10) {
+  if (action == GLFW_PRESS && (key == GLFW_KEY_F10 || key == GLFW_KEY_F1)) {
 #ifdef _WIN32
-    // The settings window opens beside the game; changes apply the next time a game starts.
+    // The settings window opens beside the game; volume, the frame rate display and
+    // fullscreen apply as soon as it's saved, the rest the next time a game starts.
     char program[MAX_PATH];
     if (GetModuleFileNameA(0, program, sizeof program)) {
       char command[MAX_PATH + 16];
@@ -230,6 +241,57 @@ void window_size(int *width, int *height) {
 // is the system's default, which ends the console at once.
 static volatile sig_atomic_t stop_signal;
 
+// The frame rate in the title (F9 or the settings turn it on and off) and the settings
+// file's live parts, checked about once a second: volume, the frame rate display and
+// fullscreen. The rest of the settings take hold the next time a game starts.
+static _Atomic unsigned frames_shown;
+
+void window_frame_shown(void) { atomic_fetch_add_explicit(&frames_shown, 1, memory_order_relaxed); }
+
+static void update_title(double fps) {
+  char title[64];
+  if (show_fps) snprintf(title, sizeof title, "%s - %.0f FPS", WINDOW_TITLE, fps);
+  else snprintf(title, sizeof title, "%s", WINDOW_TITLE);
+  glfwSetWindowTitle(window, title);
+}
+
+static void watch_settings(double now, double fps) {
+  static double next_check, last_fps = -1;
+  static LauncherSettings seen;
+  static int have_seen;
+  if (now < next_check) return;
+  next_check = now + 1;
+  if (!have_seen) {
+    launcher_load(&seen);
+    const char *asked = getenv("WII_RECOMP_FPS");
+    show_fps = asked ? asked[0] != '0' : seen.show_fps;
+    have_seen = 1;
+  } else {
+    LauncherSettings now_settings;
+    launcher_load(&now_settings);
+    if (now_settings.volume != seen.volume) audio_set_volume(now_settings.volume);
+    if (now_settings.show_fps != seen.show_fps) show_fps = now_settings.show_fps;
+    if (now_settings.fullscreen != seen.fullscreen) set_fullscreen(now_settings.fullscreen);
+    seen = now_settings;
+  }
+  if (show_fps || last_fps >= 0) update_title(fps);
+  last_fps = show_fps ? fps : -1;
+}
+
+static void tick_title(void) {
+  static double since, fps;
+  static unsigned before;
+  double now = glfwGetTime();
+  if (now - since >= 0.5) {
+    unsigned count = atomic_load_explicit(&frames_shown, memory_order_relaxed);
+    fps = (count - before) / (now - since);
+    before = count;
+    since = now;
+    if (show_fps) update_title(fps);
+  }
+  watch_settings(now, fps);
+}
+
 static void on_stop_signal(int number) {
   stop_signal = number;
   signal(number, SIG_DFL);
@@ -239,8 +301,9 @@ void window_run(void) {
   signal(SIGTERM, on_stop_signal);
   signal(SIGINT, on_stop_signal);
   while (!glfwWindowShouldClose(window) && !stop_signal) {
-    glfwWaitEventsTimeout(pads_wait_seconds());
+    glfwWaitEventsTimeout(pads_wait_seconds() < 0.25 ? pads_wait_seconds() : 0.25);
     pads_poll();
+    tick_title();
   }
   if (stop_signal) fprintf(stderr, "console: asked to stop (signal %d)\n", (int)stop_signal);
   else fprintf(stderr, "console: the window was asked to close\n");  // By the window system: its close button, or a program closing it.

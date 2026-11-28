@@ -15,6 +15,8 @@ typedef struct {
   int fullscreen;
   int shader_cache;
   int volume;          // A percentage, 0 to 200.
+  int show_fps;        // The frame rate in the window title.
+  char audio_buffer[8]; // Milliseconds of sound kept ready: 60 to 400. More rides out slow moments.
   int save_backups;    // Copy the saves to SaveBackups when a game starts.
   int auto_play;       // Start the game at once when the program opens; Shift opens the launcher.
   char last_folder[512];

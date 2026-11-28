@@ -25,6 +25,8 @@ void launcher_defaults(LauncherSettings *s) {
   strcpy(s->attachment, "nunchuk");
   s->shader_cache = 1;
   s->volume = 100;
+  s->show_fps = 1;
+  strcpy(s->audio_buffer, "150");
   s->save_backups = 1;
 }
 
@@ -85,6 +87,8 @@ void launcher_load(LauncherSettings *s) {
     else if (!strcmp(key, "shader_cache")) s->shader_cache = truth(value);
     else if (!strcmp(key, "save_backups")) s->save_backups = truth(value);
     else if (!strcmp(key, "auto_play")) s->auto_play = truth(value);
+    else if (!strcmp(key, "show_fps")) s->show_fps = truth(value);
+    else if (!strcmp(key, "audio_buffer")) copy_word(s->audio_buffer, sizeof s->audio_buffer, value);
     else if (!strcmp(key, "volume")) s->volume = atoi(value);
     else if (!strcmp(key, "last_folder")) copy_word(s->last_folder, sizeof s->last_folder, value);
   }
@@ -107,11 +111,13 @@ int launcher_save(const LauncherSettings *s) {
           "fullscreen = %s\n"
           "shader_cache = %s\n"
           "volume = %d\n"
+          "show_fps = %s\n"
+          "audio_buffer = %s\n"
           "save_backups = %s\n"
           "auto_play = %s\n"
           "last_folder = %s\n",
           s->scale, s->aspect, s->vsync, s->attachment, s->fullscreen ? "yes" : "no", s->shader_cache ? "yes" : "no",
-          s->volume, s->save_backups ? "yes" : "no", s->auto_play ? "yes" : "no", s->last_folder);
+          s->volume, s->show_fps ? "yes" : "no", s->audio_buffer, s->save_backups ? "yes" : "no", s->auto_play ? "yes" : "no", s->last_folder);
   return fclose(file) == 0;
 }
 
@@ -121,6 +127,8 @@ void launcher_apply_env(const LauncherSettings *s) {
   setenv("WII_RECOMP_ASPECT", s->aspect, 0);
   snprintf(number, sizeof number, "%d", s->volume);
   setenv("WII_RECOMP_VOLUME", number, 0);
+  setenv("WII_RECOMP_FPS", s->show_fps ? "1" : "0", 0);
+  setenv("WII_RECOMP_AUDIO_BUFFER", s->audio_buffer, 0);
   if (s->fullscreen) setenv("WII_RECOMP_FULLSCREEN", "1", 0);
   if (!s->shader_cache) setenv("WII_RECOMP_NO_SHADER_CACHE", "1", 0);
   if (!strcmp(s->vsync, "off")) setenv("WII_RECOMP_PRESENT", "immediate", 0);

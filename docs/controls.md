@@ -19,7 +19,8 @@ RabbidsGone plays with the keyboard and mouse, or with any controller SDL3 knows
 | Next attachment (none, Nunchuk, Classic) | F2 |
 | MotionPlus on or off | F3 |
 | Fullscreen | F11 or Alt+Enter |
-| Settings window | F10 |
+| Settings window | F1 or F10 |
+| Frame rate in the title | F9 |
 
 Rabbids Go Home starts with "Shake the Nunchuk": press Q a few times.
 

@@ -7,6 +7,7 @@
 #define AUDIO_CHANNELS 2
 
 void audio_start(void);
+void audio_set_volume(int percent);  // 0 to 200; may be called while playing.
 void audio_update(uint64_t now);
 uint64_t audio_next_due(void);  // When the next audio interrupt is due, or 0 if none is.
 

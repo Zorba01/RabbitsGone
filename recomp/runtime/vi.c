@@ -16,6 +16,7 @@
 #include <stdio.h>
 
 #include "cpu.h"
+#include "debug.h"
 #include "gaps.h"
 #include "gx.h"
 #include "hardware.h"
@@ -125,6 +126,7 @@ void vi_update(uint64_t now) {
   #define COMES(half_line) (from + ((half_line) + frame - from % frame) % frame < passed)
   if (COMES(0) || COMES(timing.odd_half_lines)) {
     graphics_retrace(vi_field_rate());
+    window_frame_shown();
     check_shown_picture();
     si_poll();
   }
