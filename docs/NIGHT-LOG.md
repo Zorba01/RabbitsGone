@@ -1,0 +1,26 @@
+# Night log
+
+What was tried on the level-1 problem, and what came out of it.
+
+## Where the game gets to
+
+With `WII_RECOMP_AUTOSTART=1` the game plays the language, title, file and name screens, the lab, the office,
+the night cutscenes and the pile line art, all matching the reference video. After the pile line art it shows
+a night-sky picture with the cart HUD ("0M") instead of the cart cutscene and the "Hold A to accelerate" page
+that follow in the reference. The picture then stays the same for minutes, with the game's main thread busy
+(about 20 ms a frame) and no waits.
+
+## Tried, and ruled out
+
+- Projection, viewport and depth range of the frozen scene are normal (frame dump, all draws).
+- Pressing A, B, 1, 2, up, down and shaking the Nunchuk in the scene changes nothing.
+- No upstream commits are missing (Zontex/wii-recomp master is our base).
+- The disc log (`WII_RECOMP_DISC_LOG=1`) shows no disc read after the pile art except the video stream, so the
+  level's data isn't being read at that point. Next thing to find is what the game expects to load there.
+
+## Audio crackle
+
+The sound ring runs dry for 0.3 to 8 seconds now and then. When it happens the game hasn't answered the audio
+interrupt: once with interrupts switched off in the guest, once with them on while the main thread was busy.
+The runtime now prints the state and a thread list when this happens (`audio: the game left the interrupt unanswered`).
+It is not a ring size problem: a larger ring only delays the silence.

@@ -264,6 +264,9 @@ void audio_update(uint64_t now) {
       // sound, heard as a fifth of a second of silence every two seconds. Only past that
       // does the clock go on without it.
       if (block_time(dma_blocks_done + 1 + answer_blocks()) > now) break;
+      fprintf(stderr, "audio: the game left the interrupt unanswered\n");
+      hardware_describe();
+      debug_threads_now = 1;
       atomic_fetch_add_explicit(&times_let_go, 1, memory_order_relaxed);
       dma_clock_start = now;
       dma_blocks_done = 0;
