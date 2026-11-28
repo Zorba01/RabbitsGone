@@ -19,6 +19,7 @@ typedef struct {
   char audio_buffer[8]; // Milliseconds of sound kept ready: 60 to 400. More rides out slow moments.
   int save_backups;    // Copy the saves to SaveBackups when a game starts.
   int auto_play;       // Start the game at once when the program opens; Shift opens the launcher.
+  char texture_pack[512]; // Folder of replacement textures made by make_texture_pack.py; empty for none.
   char last_folder[512];
 } LauncherSettings;
 

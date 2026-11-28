@@ -2,9 +2,10 @@
 
 Every release is listed here, newest first. The version number is in `VERSION`.
 
-## Unreleased
+## 0.2.5
 
 - Texture pack prototype: WII_RECOMP_TEXTURE_DUMP and WII_RECOMP_TEXTURE_PACK, make_texture_pack.py, and docs/enhanced-pack.md. Packs are made locally from your own game and never shipped.
+- New `texture_pack = <folder>` setting in the launcher's settings file turns a pack on.
 
 ## 0.2.4
 

@@ -41,7 +41,7 @@ Only textures that were drawn during the dump run are found. A full dump would w
 
 ## Planned: launcher and tiers
 
-Enhanced Pack page in Settings: **Off / 1080p / 4K** (scale 2 / 4 on the game's native 640x480 textures), "Build pack from my disc" with progress, and the chosen pack folder saved in the config as `texture_pack`. The launcher sets the two variables above when it starts the game.
+Enhanced Pack page in Settings: **Off / 1080p / 4K** (scale 2 / 4 on the game's native 640x480 textures), "Build pack from my disc" with progress, and the chosen pack folder saved in the config as `texture_pack` (already read today: edit it in the settings file). The launcher sets the two variables above when it starts the game.
 
 ## Planned: video override
 
