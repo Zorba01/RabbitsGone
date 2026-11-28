@@ -2,7 +2,7 @@
 
 Every release is listed here, newest first. The version number is in `VERSION`.
 
-## 0.2.1 (unreleased)
+## 0.2.1
 
 - The frame rate shows in the window title ("RabbidsGone - 60 FPS"); F9 or the settings turn it off.
 - Fewer audio crackles: the sound buffer is now a setting (60 to 400 ms, 150 by default) in the launcher and `WII_RECOMP_AUDIO_BUFFER`.

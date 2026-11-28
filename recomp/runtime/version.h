@@ -2,4 +2,4 @@
 // Run it after changing VERSION; see docs/releasing.md.
 #pragma once
 #define APP_NAME "RabbidsGone"
-#define APP_VERSION "0.2.0"
+#define APP_VERSION "0.2.1"
