@@ -2,9 +2,11 @@
 
 Every release is listed here, newest first. The version number is in `VERSION`.
 
-## Unreleased
+## 0.2.0
 
-- Fixed the black screen and the five-second stall in Rabbids Go Home: the game paces the graphics chip with FIFO breakpoints, so the launcher now builds it with `--fifo-breakpoints` and `--virtual-input`. The Ubisoft logo now appears.
+- Fixed the black screen and the five-second stall in Rabbids Go Home: the game paces the graphics chip with FIFO breakpoints, so the launcher now builds it with `--fifo-breakpoints` and `--virtual-input`. The game now reaches its hardware check and language menu.
+- Press F10 while playing to open the settings window; `RabbidsGone.exe --settings` opens it too.
+- The Nunchuk stick is now on W A S D by default (the arrows stay the D-pad). Keys and controller are written up in `docs/controls.md`.
 
 ## 0.1.0
 

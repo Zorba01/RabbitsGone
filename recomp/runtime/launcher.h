@@ -27,5 +27,5 @@ int launcher_save(const LauncherSettings *settings); // 1 if written.
 void launcher_apply_env(const LauncherSettings *settings);
 
 #ifdef _WIN32
-int launcher_run(void);  // The launcher window. Returns when it closes.
+int launcher_run(int settings_only);  // The launcher window, on its settings tab if asked. Returns when it closes.
 #endif

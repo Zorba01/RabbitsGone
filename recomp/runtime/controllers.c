@@ -39,7 +39,7 @@ static const char *pad_buttons[] = {
 static const char *default_keys[KEY_CONTROLS] = {
   "up", "down", "left", "right", "enter", "backspace", "1", "2", "equal", "minus", "h",
   "x", "c", "z", "v", "c", "z",
-  "up", "down", "left", "right",
+  "w", "s", "a", "d",
   "q", "f2", "f3", "space", "a", "d", "w", "s",
 };
 

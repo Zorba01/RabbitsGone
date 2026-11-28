@@ -24,6 +24,7 @@ enum {
   ID_VOLUME, ID_VOLUME_TEXT, ID_CONTROLS, ID_FOLDER, ID_SAVE, ID_SAVED, ID_ABOUT_TEXT
 };
 enum { TAB_PLAY, TAB_SETTINGS, TAB_ABOUT };
+static int start_tab = TAB_PLAY;
 
 static HWND window, tabs;
 static HFONT font, big_font;
@@ -485,7 +486,8 @@ static void make_controls(void) {
           "backups in SaveBackups\\, and the messages from the last game run in logs\\last-run.log. "
           "If something goes wrong, that file is what to send along.",
           0, 16, top, 728, 300, ID_ABOUT_TEXT);
-  show_tab(TAB_PLAY);
+  SendMessageA(tabs, TCM_SETCURSEL, start_tab, 0);
+  show_tab(start_tab);
 }
 
 static LRESULT CALLBACK window_proc(HWND handle, UINT message, WPARAM wparam, LPARAM lparam) {
@@ -576,7 +578,8 @@ static void use_visual_styles(void) {
   if (handle != INVALID_HANDLE_VALUE) ActivateActCtx(handle, &cookie);
 }
 
-int launcher_run(void) {
+int launcher_run(int settings_only) {
+  start_tab = settings_only ? TAB_SETTINGS : TAB_PLAY;
   if (!launcher_app_folder(folder, sizeof folder)) return 1;
   FreeConsole();
   launcher_load(&settings);

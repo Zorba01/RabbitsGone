@@ -26,6 +26,7 @@
 enum { WINDOW_HEIGHT = 720, POWER_OFF_SECONDS = 5 };
 
 #ifdef _WIN32
+#include <windows.h>
 #define WINDOW_TITLE "RabbidsGone"
 #else
 #define WINDOW_TITLE "Wii Recomp"
@@ -87,6 +88,23 @@ static void on_key(GLFWwindow *from, int key, int scancode, int action, int mods
   if (action == GLFW_REPEAT) return;
   if (action == GLFW_PRESS && (key == GLFW_KEY_F11 || (key == GLFW_KEY_ENTER && (mods & GLFW_MOD_ALT)))) {
     set_fullscreen(!fullscreen);
+    return;
+  }
+  if (action == GLFW_PRESS && key == GLFW_KEY_F10) {
+#ifdef _WIN32
+    // The settings window opens beside the game; changes apply the next time a game starts.
+    char program[MAX_PATH];
+    if (GetModuleFileNameA(0, program, sizeof program)) {
+      char command[MAX_PATH + 16];
+      snprintf(command, sizeof command, "\"%s\" --settings", program);
+      STARTUPINFOA startup = {sizeof startup};
+      PROCESS_INFORMATION process;
+      if (CreateProcessA(0, command, 0, 0, FALSE, 0, 0, 0, &startup, &process)) {
+        CloseHandle(process.hThread);
+        CloseHandle(process.hProcess);
+      }
+    }
+#endif
     return;
   }
   int down = action == GLFW_PRESS, player = controllers_keyboard_player();

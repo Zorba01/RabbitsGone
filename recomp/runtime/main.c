@@ -222,11 +222,12 @@ int main(int count, char **arguments) {
   char *chosen[2] = {arguments[0], 0};
   LauncherSettings settings;
   launcher_load(&settings);
+  if (count == 2 && !strcmp(arguments[1], "--settings")) return launcher_run(1);
   if (count < 2) {
     // Opened with no game: the launcher, unless the settings say to play at once and
     // Shift isn't held.
     char *game = default_game();
-    if (!game || !settings.auto_play || (GetAsyncKeyState(VK_SHIFT) & 0x8000)) return launcher_run();
+    if (!game || !settings.auto_play || (GetAsyncKeyState(VK_SHIFT) & 0x8000)) return launcher_run(0);
     chosen[1] = game;
     arguments = chosen;
     count = 2;
