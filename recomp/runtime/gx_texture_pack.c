@@ -123,6 +123,23 @@ int gx_texture_pack_replace(uint64_t hash, uint32_t width, uint32_t height, int 
   return 1;
 }
 
+// A size and format that keeps producing new pictures is not a texture from the disc but
+// something drawn each frame (a copy of the screen, a video frame): past this many it is
+// not dumped, so the dump holds what can be replaced.
+enum { DYNAMIC_AFTER = 24, CLASSES = 256 };
+static struct { uint32_t width, height; int format; uint32_t seen; } classes[CLASSES];
+
+static int looks_dynamic(uint32_t width, uint32_t height, int format) {
+  for (int i = 0; i < CLASSES; i++) {
+    if (!classes[i].seen) {
+      classes[i].width = width, classes[i].height = height, classes[i].format = format, classes[i].seen = 1;
+      return 0;
+    }
+    if (classes[i].width == width && classes[i].height == height && classes[i].format == format) return ++classes[i].seen > DYNAMIC_AFTER;
+  }
+  return 1;
+}
+
 // Writes the picture once, from its first level.
 void gx_texture_pack_dump(uint64_t hash, uint32_t width, uint32_t height, int format, const uint8_t *rgba) {
   if (!dump_folder) return;
@@ -133,6 +150,7 @@ void gx_texture_pack_dump(uint64_t hash, uint32_t width, uint32_t height, int fo
     fclose(exists);
     return;
   }
+  if (looks_dynamic(width, height, format)) return;
   if (stbi_write_png(path, (int)width, (int)height, 4, rgba, (int)width * 4)) dumped_count++;
 }
 

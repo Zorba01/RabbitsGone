@@ -383,7 +383,7 @@ static void pack_info(void) {
   path_in_folder(dump, sizeof dump, "texture-dump");
   folder_stats(dump, &dump_files, &dump_bytes);
   if (!strcmp(tier, "Off")) {
-    snprintf(text, sizeof text, "Pick 1080p or 4K. Collected so far: %u textures, %.0f MB.", dump_files, dump_bytes / 1048576.0);
+    snprintf(text, sizeof text, "Pick 1080p or 4K. Pictures known so far: %u, %.0f MB. Build pack reads the rest from your disc.", dump_files, dump_bytes / 1048576.0);
   } else {
     int scale = pack_scale(tier);
     char sub[32];

@@ -37,7 +37,16 @@ python recomp\tools\make_texture_pack.py D:\rg\texture-dump D:\rg\texture-pack -
 set WII_RECOMP_TEXTURE_PACK=D:\rg\texture-pack
 ```
 
-The pictures can also be read straight from the disc, with no play-through: `recomp/tools/extract_bf.py` reads the game's bigfile archives and `recomp/tools/extract_textures.py` finds the pictures in them (each sits behind a small header, in the Wii's own picture format), decodes them and names them with the same hash the console uses. This covers the 448 different pictures kept with that header (CMPR, I8, 16-bit and RGBA8); on a test run every picture the game drew from the archives got a matching name. Pictures kept in other ways (paletted, video frames, anything built while playing) still need Collect textures.
+The pictures are read straight from the disc, ahead of time, with no play-through: `recomp/tools/extract_bf.py` reads the game's bigfile archives and `recomp/tools/extract_textures.py` finds the pictures in all of them (each sits behind a small header, in the Wii's own picture format), decodes them and names them with the same hash the console uses. The launcher's Build pack does this first, shows how many pictures it found and their size, and upscales the whole set in one pass, so replacements work from the first frame without having played the game.
+
+Measured on the European disc (`recomp/tools/texture_coverage.py`, first minute of play): the scan holds 450 pictures; the game drew about 160 static pictures in that minute, of which 40 were in the scan. The rest of what it drew (around a thousand per minute) are 320x224 and 640x448 I8 copies of the screen, and 128x128 and 64x64 I8 pictures that change all the time; these are made while playing, not stored on the disc, so they can't be known ahead. About 25 more are CMPR, IA8 or video-frame pictures from files the scan doesn't read yet (Bink frames, other containers). Closing that gap is open work.
+
+**Collect textures** in the launcher is the "learn while playing" mode for what the scan misses: it adds pictures the game draws to the same dump folder. It skips any size and format that keeps producing new pictures (more than 24), because those are drawn each frame, so the dump holds what can be replaced.
+
+## Code and shaders ahead of time
+
+The game is translated with `--all-code` and the whole program is compiled before first play, so nothing falls back to interpreting. Shaders are different: a shader depends on the graphics state the game sets, and there is no list of those states on the disc, so they are collected as the game draws (`shaders.bin`) and carried in the game file by `add_game.py`; run `add_game.py` again after playing to add the ones met since. A shader the pack has not seen yet compiles the first time it is drawn, which can cause a short stall. Precomputing every state combination from the program alone is not done.
+
 
 ## Planned: launcher and tiers
 

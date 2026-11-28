@@ -2,6 +2,12 @@
 
 Every release is listed here, newest first. The version number is in `VERSION`.
 
+## 0.2.11
+
+- The README is rewritten: a centred banner, badges, and the pictures on their own lines so they no longer cover the text.
+- Textures are read from the whole disc ahead of time, as before, and the launcher now says what it knows. New `recomp/tools/texture_coverage.py` measures how much of what the game draws the disc scan already holds (on the test disc about 40 of 160 static pictures in the first minute; the rest are made while playing or sit in files the scan doesn't read yet). Collect textures now skips pictures drawn every frame (screen copies, video frames), so a run dumps 71 pictures instead of 1146.
+- docs/enhanced-pack.md has the measured numbers and says plainly that shaders are collected as the game draws, not worked out in advance.
+
 ## 0.2.10
 
 - The in-game settings menu now scales with the window: it takes up to nine tenths of the window at any size (small, large, maximised, fullscreen) and its mouse hit areas follow.
