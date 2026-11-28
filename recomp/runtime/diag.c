@@ -10,6 +10,7 @@
 #include "debug.h"
 #include "gaps.h"
 #include "hardware.h"
+#include "input.h"
 #include "launcher.h"
 #include "version.h"
 
@@ -199,6 +200,40 @@ void diag_report(const char *reason, int open_folder) {
   pthread_mutex_unlock(&report_lock);
 }
 
+// WII_RECOMP_AUTOSTART=1 plays the remote through the language, title, file and name
+// screens by itself, for getting to the first level fast. Timed from the first picture.
+static void step(int seconds_after, const char *a, const char *b) {
+  static uint64_t base;
+  if (!base) base = now_ms();
+  while (now_ms() < base + (uint64_t)seconds_after * 1000) Sleep(200);
+  if (a) input_run_command(a);
+  if (b) input_run_command(b);
+}
+
+static void *autostart(void *unused) {
+  (void)unused;
+  while (!frames_total) Sleep(200);
+  Sleep(12000);
+  step(0, "pointer 0.25 0.3", "press a");
+  for (int t = 25; t < 70; t += 8) {
+    step(t, "hold a", "hold b");
+    step(t + 2, "release a", "release b");
+  }
+  step(76, "pointer -0.03 0.17", "press a");
+  step(86, "pointer -0.2 -0.02", "press a");
+  step(90, "pointer 0.7 0.42", "hold a");
+  step(91, "release a", 0);
+  for (int t = 97; t < 300; t += 6) {
+    int n = (t - 97) / 6 % 4;
+    const char *spots[4] = {"pointer 0.29 -0.70", "pointer 0.72 0.40", "pointer 0.29 -0.70", "pointer 0.68 0.38"};
+    step(t, spots[n], "hold a");
+    step(t + 2, "release a", 0);
+    step(t + 3, "nunchuk accel 3 3 3", "shake");
+    step(t + 4, "nunchuk accel 0 0 1", 0);
+  }
+  return 0;
+}
+
 // No picture for this long counts as a hang. A first start takes a while with a black window
 // (shaders, the native cache), so until a first picture shows there's a longer allowance.
 static void *watchdog(void *unused) {
@@ -238,6 +273,7 @@ void diag_start(void) {
   game_running = 1;
   pthread_t thread;
   if (!pthread_create(&thread, 0, watchdog, 0)) pthread_detach(thread);
+  if (getenv("WII_RECOMP_AUTOSTART") && !pthread_create(&thread, 0, autostart, 0)) pthread_detach(thread);
 }
 
 #else
