@@ -57,8 +57,9 @@ def main():
     for folder in ("translate", "runtime"):
         shutil.copytree(RECOMP / folder, DIST / "recomp" / folder, ignore=ignore)
     (DIST / "recomp" / "tools").mkdir()
-    for name in ("add_game.py", "extract_disc.py"):
-        shutil.copy2(RECOMP / "tools" / name, DIST / "recomp" / "tools" / name)
+    for source in (RECOMP / "tools").glob("*.py"):
+        if source.name != "package_windows.py":
+            shutil.copy2(source, DIST / "recomp" / "tools" / source.name)
     shutil.copy2(RECOMP / "README.md", DIST / "recomp" / "README.md")
     for name in ("LICENSE", "CREDITS.md"):
         shutil.copy2(ROOT / name, DIST / name)

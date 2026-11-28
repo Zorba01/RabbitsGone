@@ -17,14 +17,18 @@ What you need
 
 Set up (once)
 -------------
-Double-click "Add Game.cmd" and pick your disc image (or drag the image onto it). It
-extracts the disc, translates the game and builds it, which takes a few minutes, and
-leaves games\<game ID>.wrd.
+Double-click RabbidsGone.exe. The launcher opens: pick your disc image (or drop it on the
+window) and press "Add this game". It installs Python and the MSYS2 compiler with winget
+if they are missing (it asks first), then extracts the disc, translates the game and
+builds it, which takes a few minutes, and leaves games\<game ID>.wrd. "Add Game.cmd" does
+the same without the window.
 
 Play
 ----
-Double-click RabbidsGone.exe. It plays the game in the games folder. You can also drag a
-.wrd file onto it.
+Open RabbidsGone.exe, choose the game and press Play. The Settings tab holds the picture
+size, aspect ratio, vertical sync, fullscreen, shader cache, volume and the remote's
+attachment, and opens controllers.ini for the controls. You can also drag a .wrd file
+onto RabbidsGone.exe, or start it from a terminal with the .wrd as its argument.
 
 Keys: Enter is A, the arrows are the D-pad, the mouse points; see recomp\README.md for
 the rest. controllers.ini (made on the first run) sets the controls. F11 or Alt+Enter

@@ -193,7 +193,26 @@ static uint64_t console_start_argument(int count, char **arguments) {
 }
 
 #ifdef _WIN32
-// Started by a double-click there are no arguments, so the app plays the game image it
+// Started by a double-click there are no arguments: if Launcher.ps1 is beside the program,
+// the launcher window opens (to add a game, change settings and play) and this returns 1.
+static int start_launcher(void) {
+  char folder[MAX_PATH], script[MAX_PATH + 16], command[2 * MAX_PATH + 128];
+  if (!GetModuleFileNameA(0, folder, sizeof folder)) return 0;
+  char *slash = strrchr(folder, '\\');
+  if (!slash) return 0;
+  *slash = 0;
+  snprintf(script, sizeof script, "%s\\Launcher.ps1", folder);
+  if (GetFileAttributesA(script) == INVALID_FILE_ATTRIBUTES) return 0;
+  snprintf(command, sizeof command, "powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File \"%s\"", script);
+  STARTUPINFOA startup = {sizeof startup};
+  PROCESS_INFORMATION process;
+  if (!CreateProcessA(0, command, 0, 0, FALSE, CREATE_NO_WINDOW, 0, folder, &startup, &process)) return 0;
+  CloseHandle(process.hThread);
+  CloseHandle(process.hProcess);
+  return 1;
+}
+
+// With no launcher, the app plays the game image it
 // finds in the games folder beside it (or beside the program), and explains what to do if
 // there is none.
 static char *default_game(const char *program) {
@@ -225,6 +244,7 @@ static char *default_game(const char *program) {
 int main(int count, char **arguments) {
 #ifdef _WIN32
   char *chosen[2] = {arguments[0], 0};
+  if (count < 2 && start_launcher()) return 0;
   if (count < 2) {
     chosen[1] = default_game(arguments[0]);
     if (chosen[1]) { arguments = chosen; count = 2; }
@@ -273,6 +293,7 @@ int main(int count, char **arguments) {
   audio_start();
   files_start(count > 2 ? arguments[2] : count == 2 ? default_storage() : 0);
   system_files_make();
+  if (getenv("WII_RECOMP_ASPECT")) files_system_setting_set("IPL.AR", strcmp(getenv("WII_RECOMP_ASPECT"), "4:3") != 0);  // 16:9 unless 4:3.
   console_settings_make((char)boot.header[3]);
   if (!gamecube_mode) files_make_title_folders((uint64_t)title->title_high << 32 | title->title_low);  // Wii storage, which a GameCube game never uses.
   pthread_attr_t attributes;

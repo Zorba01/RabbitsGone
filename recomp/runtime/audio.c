@@ -102,10 +102,20 @@ static void push_samples(const int16_t *samples, uint32_t count) {
     atomic_fetch_add_explicit(&samples_dropped, count, memory_order_relaxed);
     return;
   }
+  // WII_RECOMP_VOLUME is a percentage, 100 by default; the launcher's volume slider sets it.
+  static int volume = -1;
+  if (volume < 0) {
+    const char *asked = getenv("WII_RECOMP_VOLUME");
+    volume = asked ? atoi(asked) : 100;
+    if (volume < 0) volume = 0;
+    if (volume > 200) volume = 200;
+  }
   for (uint32_t i = 0; i < count; i++) {
     uint32_t at = (position + i) % RING_SAMPLES * AUDIO_CHANNELS;
-    ring[at] = samples[i * AUDIO_CHANNELS];
-    ring[at + 1] = samples[i * AUDIO_CHANNELS + 1];
+    for (int channel = 0; channel < 2; channel++) {
+      int value = samples[i * AUDIO_CHANNELS + channel] * volume / 100;
+      ring[at + channel] = (int16_t)(value > 32767 ? 32767 : value < -32768 ? -32768 : value);
+    }
   }
   atomic_store_explicit(&written, position + count, memory_order_release);
 }
