@@ -12,6 +12,10 @@
 #ifdef __linux__
 #include <sys/prctl.h>
 #endif
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 
 #include "audio.h"
 #include "dsp.h"
@@ -188,7 +192,44 @@ static uint64_t console_start_argument(int count, char **arguments) {
   return CONSOLE_MENU;
 }
 
+#ifdef _WIN32
+// Started by a double-click there are no arguments, so the app plays the game image it
+// finds in the games folder beside it (or beside the program), and explains what to do if
+// there is none.
+static char *default_game(const char *program) {
+  static char found[MAX_PATH];
+  char folder[MAX_PATH], pattern[MAX_PATH + 16];
+  if (!GetModuleFileNameA(0, folder, sizeof folder)) return 0;
+  char *slash = strrchr(folder, '\\');
+  if (!slash) return 0;
+  *slash = 0;
+  const char *places[] = {"games", ""};
+  for (int i = 0; i < 2; i++) {
+    snprintf(pattern, sizeof pattern, "%s\\%s%s*.wrd", folder, places[i], *places[i] ? "\\" : "");
+    WIN32_FIND_DATAA data;
+    HANDLE handle = FindFirstFileA(pattern, &data);
+    if (handle == INVALID_HANDLE_VALUE) continue;
+    FindClose(handle);
+    snprintf(found, sizeof found, "%s\\%s%s%s", folder, places[i], *places[i] ? "\\" : "", data.cFileName);
+    return found;
+  }
+  (void)program;
+  MessageBoxA(0, "There is no game to play yet.\n\nRun \"Add Game.cmd\" in this folder and pick your own copy of "
+                 "the game (an ISO, RVZ or WBFS file). That makes games\\<game ID>.wrd, and after that "
+                 "RabbidsGone.exe starts the game by itself.",
+              "RabbidsGone", MB_OK | MB_ICONINFORMATION);
+  return 0;
+}
+#endif
+
 int main(int count, char **arguments) {
+#ifdef _WIN32
+  char *chosen[2] = {arguments[0], 0};
+  if (count < 2) {
+    chosen[1] = default_game(arguments[0]);
+    if (chosen[1]) { arguments = chosen; count = 2; }
+  }
+#endif
   // On the Mac, submitting can wait up to a second for the window to free a picture.
   // MoltenVK does that on its own thread with this off, so the game never stalls on it.
   // It reads this as it loads, which is before any window exists, so it's set first.

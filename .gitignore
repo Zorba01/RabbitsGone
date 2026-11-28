@@ -41,6 +41,9 @@ recomp/build-*/
 # Recompiled disc images hold the whole game.
 *.wrd
 
+# The packed Windows app, which may hold a game image made for testing.
+dist/
+
 # What add_game.py packs, and the console folders the Wii Menu runs from. Only the top
 # folder: autoplay's per-game sessions live in recomp/tools/autoplay/games.
 /games/

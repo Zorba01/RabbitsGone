@@ -25,6 +25,12 @@
 
 enum { WINDOW_HEIGHT = 720, POWER_OFF_SECONDS = 5 };
 
+#ifdef _WIN32
+#define WINDOW_TITLE "RabbidsGone"
+#else
+#define WINDOW_TITLE "Wii Recomp"
+#endif
+
 static GLFWwindow *window;
 static int frame_width, frame_height;
 
@@ -170,7 +176,7 @@ void window_create(void) {
   uint8_t widescreen = 0;
   files_system_setting("IPL.AR", &widescreen, 1);
   int aspect_width = widescreen ? 16 : 4, aspect_height = widescreen ? 9 : 3;
-  window = glfwCreateWindow(WINDOW_HEIGHT * aspect_width / aspect_height, WINDOW_HEIGHT, "Wii Recomp", 0, 0);
+  window = glfwCreateWindow(WINDOW_HEIGHT * aspect_width / aspect_height, WINDOW_HEIGHT, WINDOW_TITLE, 0, 0);
   if (!window) { fprintf(stderr, "stop: no window\n"); exit(10); }
   glfwSetWindowAspectRatio(window, aspect_width, aspect_height);
   glfwSetKeyCallback(window, on_key);

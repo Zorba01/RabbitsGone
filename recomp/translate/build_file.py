@@ -55,7 +55,7 @@ PLATFORMS = {
 if WINDOWS:
     COMMON_LINK_FLAGS = "-lglfw3 -lm -lpthread"
 LIBRARY_SUFFIX = {"darwin": "dylib", "win32": "dll"}.get(sys.platform, "so")
-PROGRAM = "wii-recomp.exe" if WINDOWS else "wii-recomp"
+PROGRAM = "RabbidsGone.exe" if WINDOWS else "wii-recomp"  # The Windows console is the standalone RabbidsGone app.
 # The console must export what translated code calls, and the title must be able to call it.
 # On Windows a library names what it takes from the program at link time, so the console
 # writes an import library, and the title links against it and exports only its description.
