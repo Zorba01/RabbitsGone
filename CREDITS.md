@@ -64,3 +64,5 @@ The objects the Wii Shop Channel gives its pages (`wiiShop`, `wiiSound`) are use
 - [NWiiRecomp](https://github.com/BlackLineInteractive/NWiiRecomp) (custom "Modified MIT with Commercial Restrictions" licence) was read as a design reference only; no code was copied. Ideas noted: per-game hooks from a small config file, and a call-trace switch for debugging (Rabbits Gone already has `WII_RECOMP_EMIT_TRACE`).
 
 - The launcher look (sidebar, banner, game card) follows the layout ideas of nebula and NSMBWiicompiled; the Steam artwork and icon are original designs, not Ubisoft material.
+
+- recomp/runtime/stb_image.h and stb_image_write.h are Sean Barrett's stb libraries (public domain / MIT), used for the texture pack.

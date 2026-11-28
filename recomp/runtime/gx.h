@@ -126,6 +126,13 @@ void gx_xf_note(uint32_t address, uint32_t count);
 DecodedTexture gx_decode_texture(int map, TextureMemo *memo);
 uint64_t gx_palette_identity(uint32_t image, uint32_t palette);  // Which colors a paletted image has now; 0 for others.
 void gx_palette_peek(uint32_t slot, uint16_t *out, int count);  // A palette's first entries, for the draw inspector.
+
+// Texture packs (gx_texture_pack.c): replacement pictures made from the player's own game.
+int gx_texture_pack_active(void);
+uint64_t gx_texture_pack_hash(const uint8_t *data, uint32_t bytes, int format, uint32_t width, uint32_t height, uint64_t palette);
+int gx_texture_pack_replace(uint64_t hash, uint32_t width, uint32_t height, int format, DecodedTexture *texture);
+void gx_texture_pack_dump(uint64_t hash, uint32_t width, uint32_t height, int format, const uint8_t *rgba);
+void gx_texture_pack_counts(uint32_t *replaced, uint32_t *dumped);
 void gx_load_palette(void);
 void gx_restore_palettes(const uint8_t *texture_memory);
 void gx_save_palettes(uint8_t *texture_memory);

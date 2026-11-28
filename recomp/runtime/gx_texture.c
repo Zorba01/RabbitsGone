@@ -249,6 +249,7 @@ DecodedTexture gx_decode_texture(int map, TextureMemo *memo) {
     pixels = realloc(pixels, pixels_size);
   }
   memset(pixels, 0, pixel_count * RGBA_BYTES);
+  const uint8_t *base_source = source;
   uint8_t *out = pixels;
   for (uint32_t level = 0; level < levels; level++) {
     uint32_t level_width = level_size(width, level), level_height = level_size(height, level);
@@ -260,6 +261,11 @@ DecodedTexture gx_decode_texture(int map, TextureMemo *memo) {
   texture.height = height;
   texture.levels = levels;
   texture.rgba = pixels;
+  if (gx_texture_pack_active()) {
+    uint64_t name = gx_texture_pack_hash(base_source, bytes, format, width, height, gx_palette_identity(image, palette));
+    gx_texture_pack_dump(name, width, height, format, pixels);
+    gx_texture_pack_replace(name, width, height, format, &texture);
+  }
   return texture;
 }
 

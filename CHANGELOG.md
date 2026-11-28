@@ -2,6 +2,10 @@
 
 Every release is listed here, newest first. The version number is in `VERSION`.
 
+## Unreleased
+
+- Texture pack prototype: WII_RECOMP_TEXTURE_DUMP and WII_RECOMP_TEXTURE_PACK, make_texture_pack.py, and docs/enhanced-pack.md. Packs are made locally from your own game and never shipped.
+
 ## 0.2.4
 
 - Redesigned launcher: dark and gold theme, hero banner, sidebar (Library, Settings, About), large Play button, version and 'Developed by Zorba01'.

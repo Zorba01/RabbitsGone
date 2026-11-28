@@ -49,3 +49,8 @@ dist/
 /games/
 console/
 .ruff_cache/
+
+# Enhanced Pack output (made from the player's own game, never committed)
+texture-pack/
+texture-dump/
+video-pack/
