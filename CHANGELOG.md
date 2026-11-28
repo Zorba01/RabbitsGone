@@ -2,6 +2,12 @@
 
 Every release is listed here, newest first. The version number is in `VERSION`.
 
+## 0.2.6
+
+- The launcher and the game window can be resized or maximized. The game keeps its own shape with black bars.
+- The launcher has an Enhanced Pack choice (Off, 1080p, 4K).
+- README with artwork and launcher pictures.
+
 ## 0.2.5
 
 - Texture pack prototype: WII_RECOMP_TEXTURE_DUMP and WII_RECOMP_TEXTURE_PACK, make_texture_pack.py, and docs/enhanced-pack.md. Packs are made locally from your own game and never shipped.

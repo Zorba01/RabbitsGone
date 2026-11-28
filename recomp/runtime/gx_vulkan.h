@@ -128,6 +128,8 @@ int vk_window_take_slot(void);  // -1 while the window is still busy with earlie
 void vk_window_copy_picture(VkCommandBuffer commands, int slot, VkImage picture);
 VkSemaphore vk_window_copied(int slot);
 int vk_window_show(int slot, const VkOffset3D from[2], const VkOffset3D to[2]);
+int vk_fit_picture(VkOffset3D to[2]);
+void vk_clear_window_picture(VkCommandBuffer commands, VkImage image);
 
 // gx_vulkan_pipeline.c
 void vk_pipelines_start(const GxAttribute *attributes, int attribute_count, size_t vertex_bytes);

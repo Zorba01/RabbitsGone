@@ -21,7 +21,7 @@
 enum {
   ID_TABS = 100, ID_LIST, ID_PLAY, ID_PATH, ID_BROWSE, ID_ADD, ID_STATUS, ID_PROGRESS, ID_LOG,
   ID_SCALE, ID_ASPECT, ID_VSYNC, ID_ATTACH, ID_FULLSCREEN, ID_SHADERS, ID_BACKUPS, ID_AUTOPLAY,
-  ID_FPS, ID_AUDIO_BUFFER, ID_VOLUME, ID_VOLUME_TEXT, ID_CONTROLS, ID_FOLDER, ID_SAVE, ID_SAVED, ID_ABOUT_TEXT,
+  ID_FPS, ID_PACK, ID_AUDIO_BUFFER, ID_VOLUME, ID_VOLUME_TEXT, ID_CONTROLS, ID_FOLDER, ID_SAVE, ID_SAVED, ID_ABOUT_TEXT,
   ID_NAV, ID_NAV_PLAY = ID_NAV, ID_NAV_SETTINGS, ID_NAV_ABOUT, ID_STEAM
 };
 enum { TAB_PLAY, TAB_SETTINGS, TAB_ABOUT };
@@ -43,7 +43,9 @@ static HBITMAP banner;
 static LauncherSettings settings;
 static char folder[MAX_PATH];
 static volatile LONG busy;
-static struct { HWND handle; int tab; } items[64];
+#define DESIGN_WIDTH 960
+static int shift_x;
+static struct { HWND handle; int tab, x, y, w, h; } items[64];
 static int item_count;
 
 static HWND control(int tab, const char *class_name, const char *text, DWORD style, int x, int y, int w, int h, int id) {
@@ -58,7 +60,7 @@ static HWND control(int tab, const char *class_name, const char *text, DWORD sty
   handle = CreateWindowExA(0, class_name, text, WS_CHILD | WS_VISIBLE | style, x, y, w, h, window, (HMENU)(INT_PTR)id,
                            GetModuleHandleA(0), 0);
   SendMessageA(handle, WM_SETFONT, (WPARAM)font, 1);
-  if (item_count < 64) items[item_count].handle = handle, items[item_count++].tab = tab;
+  if (item_count < 64) items[item_count].handle = handle, items[item_count].tab = tab, items[item_count].x = x, items[item_count].y = y, items[item_count].w = w, items[item_count++].h = h;
   return handle;
 }
 
@@ -124,6 +126,7 @@ static void settings_collect(void) {
   settings.volume = (int)SendMessageA(item(ID_VOLUME), TBM_GETPOS, 0, 0);
   settings.show_fps = IsDlgButtonChecked(window, ID_FPS) == BST_CHECKED;
   combo_read(ID_AUDIO_BUFFER, settings.audio_buffer, sizeof settings.audio_buffer);
+  combo_read(ID_PACK, settings.pack_tier, sizeof settings.pack_tier);
 }
 
 // ---- playing -------------------------------------------------------------------
@@ -500,11 +503,16 @@ static void make_controls(void) {
   SendMessageA(item(ID_VOLUME), TBM_SETPOS, 1, settings.volume);
   snprintf(text, sizeof text, "%d", settings.volume);
   control(TAB_SETTINGS, "STATIC", text, 0, 556, y + 112, 60, 20, ID_VOLUME_TEXT);
-  control(TAB_SETTINGS, "BUTTON", "Edit the controls...", BS_OWNERDRAW, 16, y + 190, 200, 30, ID_CONTROLS);
-  control(TAB_SETTINGS, "BUTTON", "Open the game folder", BS_OWNERDRAW, 228, y + 190, 200, 30, ID_FOLDER);
-  control(TAB_SETTINGS, "BUTTON", "Save settings", BS_OWNERDRAW, 16, y + 230, 200, 30, ID_SAVE);
-  control(TAB_SETTINGS, "STATIC", "", 0, 228, y + 236, 300, 20, ID_SAVED);
-  control(TAB_SETTINGS, "STATIC", "A running game picks up volume, frame rate display and fullscreen at once; the rest next start.", 0, 16, y + 270, 728, 20, 0);
+  { static const char *tiers[3] = {"Off", "1080p", "4K"};
+    control(TAB_SETTINGS, "STATIC", "Enhanced Pack", 0, 16, y + 184, 220, 20, 0);
+    control(TAB_SETTINGS, "COMBOBOX", "", CBS_DROPDOWNLIST | WS_VSCROLL, 244, y + 180, 120, 200, ID_PACK);
+    combo_fill(ID_PACK, tiers, 3, settings.pack_tier);
+    control(TAB_SETTINGS, "STATIC", "Sharper textures you made yourself (docs/enhanced-pack.md).", 0, 376, y + 184, 370, 20, 0); }
+  control(TAB_SETTINGS, "BUTTON", "Edit the controls...", BS_OWNERDRAW, 16, y + 214, 200, 30, ID_CONTROLS);
+  control(TAB_SETTINGS, "BUTTON", "Open the game folder", BS_OWNERDRAW, 228, y + 214, 200, 30, ID_FOLDER);
+  control(TAB_SETTINGS, "BUTTON", "Save settings", BS_OWNERDRAW, 440, y + 214, 200, 30, ID_SAVE);
+  control(TAB_SETTINGS, "STATIC", "", 0, 652, y + 220, 100, 20, ID_SAVED);
+  control(TAB_SETTINGS, "STATIC", "A running game picks up volume, frame rate display and fullscreen at once; the rest next start.", 0, 16, y + 252, 728, 20, 0);
 
   snprintf(text, sizeof text, APP_NAME " %s", APP_VERSION);
   control(TAB_ABOUT, "STATIC",
@@ -551,14 +559,18 @@ static LRESULT CALLBACK window_proc(HWND handle, UINT message, WPARAM wparam, LP
       HDC memory = CreateCompatibleDC(dc);
       HGDIOBJ old = SelectObject(memory, banner);
       SetStretchBltMode(dc, HALFTONE);
-      StretchBlt(dc, 0, 0, client.right, BANNER_HEIGHT, memory, 0, 0, info.bmWidth, info.bmHeight, SRCCOPY);
+      StretchBlt(dc, shift_x, 0, DESIGN_WIDTH, BANNER_HEIGHT, memory, 0, 0, info.bmWidth, info.bmHeight, SRCCOPY);
+      if (shift_x > 0) {
+        StretchBlt(dc, 0, 0, shift_x, BANNER_HEIGHT, memory, 0, 0, 1, info.bmHeight, SRCCOPY);
+        StretchBlt(dc, shift_x + DESIGN_WIDTH, 0, client.right - shift_x - DESIGN_WIDTH, BANNER_HEIGHT, memory, info.bmWidth - 1, 0, 1, info.bmHeight, SRCCOPY);
+      }
       SelectObject(memory, old);
       DeleteDC(memory);
     }
     HPEN line = CreatePen(PS_SOLID, 1, RGB(60, 54, 46));
     HGDIOBJ old_pen = SelectObject(dc, line);
-    MoveToEx(dc, SIDEBAR_WIDTH, BANNER_HEIGHT + 14, 0);
-    LineTo(dc, SIDEBAR_WIDTH, client.bottom - 14);
+    MoveToEx(dc, shift_x + SIDEBAR_WIDTH, BANNER_HEIGHT + 14, 0);
+    LineTo(dc, shift_x + SIDEBAR_WIDTH, client.bottom - 14);
     SelectObject(dc, old_pen);
     DeleteObject(line);
     SetBkMode(dc, TRANSPARENT);
@@ -566,13 +578,29 @@ static LRESULT CALLBACK window_proc(HWND handle, UINT message, WPARAM wparam, LP
     char text[64];
     SetTextColor(dc, COLOR_ACCENT);
     snprintf(text, sizeof text, "Version %s", APP_VERSION);
-    RECT version = {14, client.bottom - 58, SIDEBAR_WIDTH - 14, client.bottom - 38};
+    RECT version = {shift_x + 14, client.bottom - 58, shift_x + SIDEBAR_WIDTH - 14, client.bottom - 38};
     DrawTextA(dc, text, -1, &version, DT_LEFT | DT_SINGLELINE);
     SetTextColor(dc, COLOR_DIM);
-    RECT developer = {14, client.bottom - 38, SIDEBAR_WIDTH - 14, client.bottom - 18};
+    RECT developer = {shift_x + 14, client.bottom - 38, shift_x + SIDEBAR_WIDTH - 14, client.bottom - 18};
     DrawTextA(dc, "Developed by Zorba01", -1, &developer, DT_LEFT | DT_SINGLELINE);
     SelectObject(dc, old_font);
     EndPaint(handle, &paint);
+    return 0;
+  }
+  case WM_SIZE: {
+    int width = LOWORD(lparam);
+    shift_x = width > DESIGN_WIDTH ? (width - DESIGN_WIDTH) / 2 : 0;
+    for (int i = 0; i < item_count; i++)
+      SetWindowPos(items[i].handle, 0, items[i].x + shift_x, items[i].y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    InvalidateRect(handle, 0, TRUE);
+    return 0;
+  }
+  case WM_GETMINMAXINFO: {
+    MINMAXINFO *limits = (MINMAXINFO *)lparam;
+    RECT frame = {0, 0, DESIGN_WIDTH, 720};
+    AdjustWindowRect(&frame, WS_OVERLAPPEDWINDOW, FALSE);
+    limits->ptMinTrackSize.x = frame.right - frame.left;
+    limits->ptMinTrackSize.y = frame.bottom - frame.top;
     return 0;
   }
   case WM_MEASUREITEM: {
@@ -755,11 +783,11 @@ int launcher_run(int settings_only) {
   class_info.hbrBackground = dark_brush;
   class_info.lpszClassName = "RabbitsGoneLauncher";
   RegisterClassA(&class_info);
-  RECT size = {0, 0, 960, 720};
-  AdjustWindowRect(&size, WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX, FALSE);
+  RECT size = {0, 0, DESIGN_WIDTH, 720};
+  AdjustWindowRect(&size, WS_OVERLAPPEDWINDOW, FALSE);
   char title[64];
   snprintf(title, sizeof title, APP_NAME " %s", APP_VERSION);
-  CreateWindowExA(WS_EX_ACCEPTFILES, class_info.lpszClassName, title, WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_VISIBLE,
+  CreateWindowExA(WS_EX_ACCEPTFILES, class_info.lpszClassName, title, WS_OVERLAPPEDWINDOW | WS_VISIBLE,
                   CW_USEDEFAULT, CW_USEDEFAULT, size.right - size.left, size.bottom - size.top, 0, 0, class_info.hInstance, 0);
   if (!window) return 1;
   make_controls();

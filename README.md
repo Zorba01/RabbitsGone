@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/steam/hero_1920x620.png" alt="Rabbits Gone" width="100%"></p>
+
 # Rabbits Gone
 
 **Rabbids Go Home (Wii) on your PC, from your own copy of the game.**
@@ -5,7 +7,7 @@
 Rabbits Gone turns the game's Wii code into a native Windows program. You bring your own
 disc image; nothing from the game is in this repository or in any release.
 
-Current version: **0.2.2** (see [`VERSION`](VERSION) and the [changelog](CHANGELOG.md)).
+Current version: **0.2.6** (see [`VERSION`](VERSION) and the [changelog](CHANGELOG.md)).
 The version also shows in the launcher and in the game window's title, next to the frame rate.
 Developed by **Zorba01**.
 
@@ -29,13 +31,17 @@ Developed by **Zorba01**.
 4. Choose the game and press **Play**.
 
 Hold **Shift** while opening to get the launcher back when "Start the game at once" is on.
+Both the launcher and the game window can be resized or maximized; the game keeps its own shape with black bars.
+
+![The launcher's Library page](docs/images/launcher-library.png)
+![The launcher's Settings page](docs/images/launcher-settings.png)
 
 ## Settings
 
 Picture size (internal resolution scale), aspect ratio, vertical sync, fullscreen,
 shader cache, volume, audio buffer (60 to 400 ms: raise it if the sound crackles), the
 frame rate counter, the remote's attachment (Nunchuk or Classic Controller), save
-backups (the newest 10 are kept) and a button for the controls (`controllers.ini`).
+backups (the newest 10 are kept), the Enhanced Pack (Off, 1080p or 4K; see [docs/enhanced-pack.md](docs/enhanced-pack.md)) and a button for the controls (`controllers.ini`).
 They are saved in `launcher-settings.ini` beside the program. Logs go to `logs\`.
 Press **F1** or **F10** while playing to open the settings window; **F9** shows or hides the frame rate in the title. Volume, the frame rate display and fullscreen apply to the running game when you save; other settings apply the next start.
 
@@ -85,7 +91,7 @@ Releases: [docs/releasing.md](docs/releasing.md).
 Rabbits Gone is built on **[Wii Recomp](https://github.com/Zontex/wii-recomp)** by Zontex,
 and is free software under the **GPL-3.0-or-later** (see `LICENSE`). The launcher design is
 inspired by [nebula](https://github.com/keepvaibin/nebula) and
-[NSMBWiicompiled](https://github.com/ral1009/NSMBWiicompiled). No code was copied from them.
+[NSMBWiicompiled](https://github.com/ral1009/NSMBWiicompiled) (both GPL-3.0), with ideas from [Wiicompiled](https://github.com/patchzyy/Wiicompiled) and [NWiiRecomp](https://github.com/BlackLineInteractive/NWiiRecomp). No code was copied from them. Dolphin (GPL-2.0-or-later) is the hardware reference; the code taken from it is listed in CREDITS.md.
 Full list: [CREDITS.md](CREDITS.md). The original Wii Recomp readme is kept in
 [docs/wii-recomp-readme.md](docs/wii-recomp-readme.md).
 

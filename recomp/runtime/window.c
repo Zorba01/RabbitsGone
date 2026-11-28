@@ -37,6 +37,7 @@ enum { WINDOW_HEIGHT = 720, POWER_OFF_SECONDS = 5 };
 #endif
 
 static GLFWwindow *window;
+static int shown_aspect_width = 4, shown_aspect_height = 3;
 static int frame_width, frame_height;
 static int show_fps;
 static void update_title(double fps);
@@ -209,7 +210,8 @@ void window_create(void) {
   int aspect_width = widescreen ? 16 : 4, aspect_height = widescreen ? 9 : 3;
   window = glfwCreateWindow(WINDOW_HEIGHT * aspect_width / aspect_height, WINDOW_HEIGHT, WINDOW_TITLE, 0, 0);
   if (!window) { fprintf(stderr, "stop: no window\n"); exit(10); }
-  glfwSetWindowAspectRatio(window, aspect_width, aspect_height);
+  shown_aspect_width = aspect_width;
+  shown_aspect_height = aspect_height;
   glfwSetKeyCallback(window, on_key);
   glfwSetCursorPosCallback(window, on_mouse_move);
   glfwSetMouseButtonCallback(window, on_mouse_button);
@@ -223,6 +225,8 @@ void window_create(void) {
 }
 
 struct GLFWwindow *window_handle(void) { return window; }
+
+void window_aspect(int *width, int *height) { *width = shown_aspect_width; *height = shown_aspect_height; }
 
 void window_refresh_size(void) { glfwGetFramebufferSize(window, &frame_width, &frame_height); }
 

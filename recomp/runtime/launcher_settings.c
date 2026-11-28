@@ -27,6 +27,7 @@ void launcher_defaults(LauncherSettings *s) {
   s->volume = 100;
   s->show_fps = 1;
   strcpy(s->audio_buffer, "150");
+  strcpy(s->pack_tier, "Off");
   s->save_backups = 1;
 }
 
@@ -90,6 +91,7 @@ void launcher_load(LauncherSettings *s) {
     else if (!strcmp(key, "show_fps")) s->show_fps = truth(value);
     else if (!strcmp(key, "audio_buffer")) copy_word(s->audio_buffer, sizeof s->audio_buffer, value);
     else if (!strcmp(key, "volume")) s->volume = atoi(value);
+    else if (!strcmp(key, "enhanced_pack")) copy_word(s->pack_tier, sizeof s->pack_tier, value);
     else if (!strcmp(key, "texture_pack")) copy_word(s->texture_pack, sizeof s->texture_pack, value);
     else if (!strcmp(key, "last_folder")) copy_word(s->last_folder, sizeof s->last_folder, value);
   }
@@ -116,10 +118,11 @@ int launcher_save(const LauncherSettings *s) {
           "audio_buffer = %s\n"
           "save_backups = %s\n"
           "auto_play = %s\n"
+          "enhanced_pack = %s\n"
           "texture_pack = %s\n"
           "last_folder = %s\n",
           s->scale, s->aspect, s->vsync, s->attachment, s->fullscreen ? "yes" : "no", s->shader_cache ? "yes" : "no",
-          s->volume, s->show_fps ? "yes" : "no", s->audio_buffer, s->save_backups ? "yes" : "no", s->auto_play ? "yes" : "no", s->texture_pack, s->last_folder);
+          s->volume, s->show_fps ? "yes" : "no", s->audio_buffer, s->save_backups ? "yes" : "no", s->auto_play ? "yes" : "no", s->pack_tier, s->texture_pack, s->last_folder);
   return fclose(file) == 0;
 }
 
@@ -136,5 +139,12 @@ void launcher_apply_env(const LauncherSettings *s) {
   if (!strcmp(s->vsync, "off")) setenv("WII_RECOMP_PRESENT", "immediate", 0);
   else if (!strcmp(s->vsync, "mailbox")) setenv("WII_RECOMP_PRESENT", "mailbox", 0);
   setenv("WII_RECOMP_ATTACHMENT", s->attachment, 0);
+  if (!s->texture_pack[0] && strcmp(s->pack_tier, "Off")) {
+    char folder[512], pack[600];
+    if (launcher_app_folder(folder, sizeof folder)) {
+      snprintf(pack, sizeof pack, "%s/texture-pack/%s", folder, s->pack_tier);
+      setenv("WII_RECOMP_TEXTURE_PACK", pack, 0);
+    }
+  }
   if (s->texture_pack[0]) setenv("WII_RECOMP_TEXTURE_PACK", s->texture_pack, 0);
 }

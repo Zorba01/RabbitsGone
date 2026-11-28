@@ -135,6 +135,27 @@ void vk_window_copy_picture(VkCommandBuffer commands, int slot_index, VkImage pi
 
 VkSemaphore vk_window_copied(int slot_index) { return slots[slot_index].copied; }
 
+// The window can be any shape: the picture keeps the game's own shape, centred, with black bars.
+// Moves the target area into that shape and says whether there are bars to paint black.
+int vk_fit_picture(VkOffset3D to[2]) {
+  int wide = (int)vk.swap_extent.width, high = (int)vk.swap_extent.height, shown_w, shown_h, bars_x = 0, bars_y = 0;
+  window_aspect(&shown_w, &shown_h);
+  if (wide * shown_h > high * shown_w) bars_x = (wide - high * shown_w / shown_h) / 2;
+  else if (wide * shown_h < high * shown_w) bars_y = (high - wide * shown_h / shown_w) / 2;
+  if (!bars_x && !bars_y) return 0;
+  int inner_w = wide - 2 * bars_x, inner_h = high - 2 * bars_y;
+  for (int i = 0; i < 2; i++) {
+    to[i].x = bars_x + to[i].x * inner_w / wide;
+    to[i].y = bars_y + to[i].y * inner_h / high;
+  }
+  return 1;
+}
+
+void vk_clear_window_picture(VkCommandBuffer commands, VkImage image) {
+  VkClearColorValue black = {{0, 0, 0, 1}};
+  VkImageSubresourceRange all = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+  vkCmdClearColorImage(commands, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &black, 1, &all);
+}
 // After the frame that copied the picture has been submitted, signalling copied. from
 // is the area of the picture to show and to where it goes in the window.
 // Returns 1 if the window needs a new swapchain.
@@ -160,8 +181,9 @@ int vk_window_show(int slot_index, const VkOffset3D from[2], const VkOffset3D to
   vk_check(vkBeginCommandBuffer(commands, &begin), "starting commands");
   image_barrier(commands, window, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
                 VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
-  VkImageBlit blit = {.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, .dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
-                      .srcOffsets = {from[0], from[1]}, .dstOffsets = {to[0], to[1]}};
+  VkOffset3D fitted[2] = {to[0], to[1]};
+  if (vk_fit_picture(fitted)) vk_clear_window_picture(commands, window);  VkImageBlit blit = {.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, .dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
+                      .srcOffsets = {from[0], from[1]}, .dstOffsets = {fitted[0], fitted[1]}};
   vk_window_test_stall(commands);
   vkCmdBlitImage(commands, slot->image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, window, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR);
   image_barrier(commands, window, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_ACCESS_TRANSFER_WRITE_BIT, 0,

@@ -321,4 +321,5 @@ void window_create(void);
 struct GLFWwindow *window_handle(void);
 void window_refresh_size(void);
 void window_size(int *width, int *height);
+void window_aspect(int *width, int *height);
 void window_run(void);
