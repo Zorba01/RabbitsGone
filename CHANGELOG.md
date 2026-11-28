@@ -2,6 +2,10 @@
 
 Every release is listed here, newest first. The version number is in `VERSION`.
 
+## 0.2.12
+
+- Texture packs made for Dolphin work too: a picture is also looked up as `tex1_<w>x<h>_<hash>_<format>.png` by its xxHash64. docs/enhanced-pack.md lists what was found about existing packs (none for this game).
+
 ## 0.2.11
 
 - The README is rewritten: a centred banner, badges, and the pictures on their own lines so they no longer cover the text.

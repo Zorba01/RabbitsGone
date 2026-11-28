@@ -43,6 +43,14 @@ Measured on the European disc (`recomp/tools/texture_coverage.py`, first minute 
 
 **Collect textures** in the launcher is the "learn while playing" mode for what the scan misses: it adds pictures the game draws to the same dump folder. It skips any size and format that keeps producing new pictures (more than 24), because those are drawn each frame, so the dump holds what can be replaced.
 
+## Dolphin packs and existing packs
+
+No Rabbids Go Home (RGWX41) HD or custom texture pack was found: a web search found only generic Dolphin install guides (Dolphin forum "How to install texture packs", putachi.net), nothing for this game on Dolphin forums, GitHub or community sites. If one appears, it would be the work of its author and its licence applies; we neither download nor redistribute it.
+
+Decision: the runtime also understands Dolphin's naming. If `<name>.png` isn't found, it looks for `tex1_<w>x<h>_<xxh64>_<format>.png` (or `tex1_<w>x<h>_m_<xxh64>_<format>.png` for mipmapped pictures), where the hash is xxHash64 (seed 0) over all bytes of the picture in memory and the format is the GX format number. The hash is computed from the same bytes as our own, so no play-through is needed: any Dolphin pack's names can be matched to what the disc holds. Checked here by dumping the raw bytes of 20 pictures, naming copies the Dolphin way with Python's xxhash, and seeing the running game draw them (`texture pack: drawing ...tex1_512x256_..._14.png`). Not checked against a real community pack (none exists for this game), and palette pictures (Dolphin adds a palette hash) are not matched yet.
+
+Compressed archive entries (LZO and LZMA bigfile chunks) are already read and decompressed offline by `extract_bf.py`, so those are in the 450 pictures. The remaining gap is described above; a scripted level loader is not built.
+
 ## Code and shaders ahead of time
 
 The game is translated with `--all-code` and the whole program is compiled before first play, so nothing falls back to interpreting. Shaders are different: a shader depends on the graphics state the game sets, and there is no list of those states on the disc, so they are collected as the game draws (`shaders.bin`) and carried in the game file by `add_game.py`; run `add_game.py` again after playing to add the ones met since. A shader the pack has not seen yet compiles the first time it is drawn, which can cause a short stall. Precomputing every state combination from the program alone is not done.

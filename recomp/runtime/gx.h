@@ -130,6 +130,8 @@ void gx_palette_peek(uint32_t slot, uint16_t *out, int count);  // A palette's f
 // Texture packs (gx_texture_pack.c): replacement pictures made from the player's own game.
 int gx_texture_pack_active(void);
 uint64_t gx_texture_pack_hash(const uint8_t *data, uint32_t bytes, int format, uint32_t width, uint32_t height, uint64_t palette);
+uint64_t gx_xxh64(const uint8_t *data, size_t len);
+void gx_texture_pack_dolphin_hint(uint64_t hash);
 int gx_texture_pack_replace(uint64_t hash, uint32_t width, uint32_t height, int format, DecodedTexture *texture);
 void gx_texture_pack_dump(uint64_t hash, uint32_t width, uint32_t height, int format, const uint8_t *rgba);
 void gx_texture_pack_counts(uint32_t *replaced, uint32_t *dumped);

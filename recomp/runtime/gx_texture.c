@@ -273,6 +273,7 @@ DecodedTexture gx_decode_texture(int map, TextureMemo *memo) {
         fclose(raw);
       }
     }
+    gx_texture_pack_dolphin_hint(gx_palette_identity(image, palette) ? 0 : gx_xxh64(base_source, bytes));
     gx_texture_pack_replace(name, width, height, format, &texture);
   }
   return texture;
