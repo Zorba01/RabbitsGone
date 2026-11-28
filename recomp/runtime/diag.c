@@ -232,13 +232,13 @@ static void *autostart(void *unused) {
     step(t + 4, "nunchuk accel 0 0 1", 0);
   }
   // The cutscenes after the lab must not be skipped, so after it the remote is only shaken, and A is pressed seldom.
-  for (int t = 160; t < 420; t += 6) {
+  for (int t = 160; t < 190; t += 6) {
     step(t, "nunchuk accel 3 3 3", "shake");
     step(t + 1, "nunchuk accel 0 0 1", 0);
-    if ((t - 160) % 30 == 0) {
-      step(t + 2, "hold a", 0);
-      step(t + 3, "release a", 0);
-    }
+  }
+  for (int t = 192; t < 240; t += 30) {
+    step(t, "hold a", 0);
+    step(t + 1, "release a", 0);
   }
   return 0;
 }
