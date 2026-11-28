@@ -109,9 +109,11 @@ static void *run(void *unused) {
 #endif
   stage_sample_thread(0);
   fill_code_slots();
+  window_loading("Loading the game's program", 20);
   uint32_t entry = load_program(&boot);
   set_up_low_memory(&boot);
   fprintf(stderr, "running from %08x\n", entry);
+  window_loading("Starting the game", 40);
   dispatch(entry);
   fprintf(stderr, "the program returned\n");
   return 0;

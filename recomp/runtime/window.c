@@ -33,9 +33,73 @@ enum { WINDOW_HEIGHT = 720, POWER_OFF_SECONDS = 5 };
 
 #ifdef _WIN32
 #include <windows.h>
+#define GLFW_EXPOSE_NATIVE_WIN32
+#include <GLFW/glfw3native.h>
 #define WINDOW_TITLE "Rabbits Gone"
 #else
 #define WINDOW_TITLE "Wii Recomp"
+#endif
+
+// The loading screen, shown until the game presents its first picture: what the console
+// is doing now, and a bar. The last stage, the game's own start, is measured against how
+// long it took last time (boot-seconds.txt), or a guess the first time.
+static GLFWwindow *window;
+static char loading_text[96] = "Starting";
+static _Atomic int loading_percent, loading_done;
+static double loading_since, loading_stage_since, last_boot_seconds;
+
+void window_loading(const char *text, int percent) {
+  snprintf(loading_text, sizeof loading_text, "%s", text);
+  atomic_store(&loading_percent, percent);
+  loading_stage_since = glfwGetTime();
+}
+
+#ifdef _WIN32
+static void paint_loading(void) {
+  HWND handle = glfwGetWin32Window(window);
+  RECT rect;
+  if (!handle || !GetClientRect(handle, &rect)) return;
+  int w = rect.right, h = rect.bottom, percent = atomic_load(&loading_percent);
+  if (w < 16 || h < 16) return;
+  if (percent >= 40 && percent < 95) {  // The game's own start: follows the clock.
+    double expected = last_boot_seconds > 1 ? last_boot_seconds : 40, took = glfwGetTime() - loading_stage_since;
+    percent = 40 + (int)(55 * (took / expected > 1 ? 1 : took / expected));
+  }
+  HDC screen = GetDC(handle), memory = CreateCompatibleDC(screen);
+  HBITMAP bitmap = CreateCompatibleBitmap(screen, w, h), old = SelectObject(memory, bitmap);
+  HBRUSH back = CreateSolidBrush(RGB(21, 21, 28)), gold = CreateSolidBrush(RGB(232, 181, 58)), panel = CreateSolidBrush(RGB(48, 44, 56));
+  FillRect(memory, &rect, back);
+  int bar_w = w * 6 / 10, bar_x = (w - bar_w) / 2, bar_y = h * 6 / 10, bar_h = h / 60 > 8 ? h / 60 : 8;
+  RECT bar = {bar_x, bar_y, bar_x + bar_w, bar_y + bar_h}, fill = bar;
+  FillRect(memory, &bar, panel);
+  fill.right = bar_x + bar_w * percent / 100;
+  FillRect(memory, &fill, gold);
+  SetBkMode(memory, TRANSPARENT);
+  HFONT big = CreateFontA(h / 9, 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Segoe UI");
+  HFONT small = CreateFontA(h / 28 > 14 ? h / 28 : 14, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Segoe UI");
+  HGDIOBJ before = SelectObject(memory, big);
+  char line[160];
+  RECT title = {0, h * 3 / 10, w, h * 5 / 10};
+  SetTextColor(memory, RGB(232, 181, 58));
+  DrawTextA(memory, "RABBITS GONE", -1, &title, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+  SelectObject(memory, small);
+  SetTextColor(memory, RGB(240, 236, 226));
+  snprintf(line, sizeof line, "%s  -  %d%%", loading_text, percent);
+  RECT text = {0, bar_y + bar_h + 12, w, bar_y + bar_h + 12 + h / 12};
+  DrawTextA(memory, line, -1, &text, DT_CENTER | DT_SINGLELINE);
+  SetTextColor(memory, RGB(160, 150, 130));
+  RECT note = {0, h - h / 10, w, h};
+  DrawTextA(memory, "The first start takes longest; the next ones are quicker.", -1, &note, DT_CENTER | DT_SINGLELINE);
+  SelectObject(memory, before);
+  BitBlt(screen, 0, 0, w, h, memory, 0, 0, SRCCOPY);
+  DeleteObject(big), DeleteObject(small), DeleteObject(back), DeleteObject(gold), DeleteObject(panel);
+  SelectObject(memory, old);
+  DeleteObject(bitmap);
+  DeleteDC(memory);
+  ReleaseDC(handle, screen);
+}
+#else
+static void paint_loading(void) {}
 #endif
 
 static GLFWwindow *window;
@@ -219,7 +283,15 @@ void window_create(void) {
   shown_aspect_width = aspect_width;
   shown_aspect_height = aspect_height;
   glfwSetKeyCallback(window, on_key);
-  glfwSetCursorPosCallback(window, on_mouse_move);
+  loading_since = loading_stage_since = glfwGetTime();
+  {
+    FILE *file = fopen("boot-seconds.txt", "r");
+    if (file) {
+      if (fscanf(file, "%lf", &last_boot_seconds) != 1) last_boot_seconds = 0;
+      fclose(file);
+    }
+  }
+  window_loading("Starting the console", 5);(window, on_mouse_move);
   glfwSetMouseButtonCallback(window, on_mouse_button);
   gx_backend->window_ready(window);
   // WII_RECOMP_FRONT=1 brings the window to the front as it opens, for a game started by
@@ -257,7 +329,13 @@ static volatile sig_atomic_t stop_signal;
 // fullscreen. The rest of the settings take hold the next time a game starts.
 static _Atomic unsigned frames_shown;
 
-void window_frame_shown(void) { atomic_fetch_add_explicit(&frames_shown, 1, memory_order_relaxed); }
+void window_frame_shown(void) {
+  if (!atomic_exchange(&loading_done, 1)) {
+    FILE *file = fopen("boot-seconds.txt", "w");
+    if (file) fprintf(file, "%.1f\n", glfwGetTime() - loading_since), fclose(file);
+  }
+  atomic_fetch_add_explicit(&frames_shown, 1, memory_order_relaxed);
+}
 
 static void update_title(double fps) {
   char title[96];
@@ -322,6 +400,7 @@ void window_run(void) {
   signal(SIGINT, on_stop_signal);
   while (!glfwWindowShouldClose(window) && !stop_signal) {
     glfwWaitEventsTimeout(pads_wait_seconds() < 0.25 ? pads_wait_seconds() : 0.25);
+    if (!atomic_load(&loading_done)) paint_loading();
     pads_poll();
     tick_title();
   }

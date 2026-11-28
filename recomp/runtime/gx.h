@@ -323,3 +323,4 @@ void window_refresh_size(void);
 void window_size(int *width, int *height);
 void window_aspect(int *width, int *height);
 void window_run(void);
+void window_loading(const char *text, int percent);  // The loading screen's stage, until the first picture.

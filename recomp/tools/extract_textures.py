@@ -132,7 +132,10 @@ def scan(blob):
 
 def write_from_bf(path, dump, seen, state):
     with open(path, "rb") as f:
-        for e in extract_bf.read_table(f):
+        entries = list(extract_bf.read_table(f))
+        for number, e in enumerate(entries):
+            if number % 50 == 0:
+                print(f"@@ {number * 100 // len(entries)} Finding pictures in {os.path.basename(path)}: {number} of {len(entries)}", flush=True)
             try:
                 blob = extract_bf.read_file(f, e)
             except Exception:
@@ -173,7 +176,7 @@ def main():
         import extract_disc
         with tempfile.TemporaryDirectory(prefix="rabbitsgone-disc-") as temp:
             into = Path(temp) / "disc"
-            print("reading the disc image...", flush=True)
+            print("@@ 0 Reading the disc image (this takes a minute)", flush=True)
             extract_disc.extract_disc(Path(a.source).resolve(), into)
             for bf in sorted(into.rglob("*")):
                 low = bf.name.lower()

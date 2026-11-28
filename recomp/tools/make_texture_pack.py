@@ -31,7 +31,9 @@ def main():
     except ImportError:
         sys.exit("make_texture_pack: needs realesrgan-ncnn-vulkan on PATH or Pillow (pip install pillow)")
     done = 0
-    for source in sorted(args.dumped.glob("*.png")):
+    sources = sorted(args.dumped.glob("*.png"))
+    for number, source in enumerate(sources):
+        print(f"@@ {number * 100 // max(len(sources), 1)} Upscaling pictures: {number} of {len(sources)}", flush=True)
         target = args.pack / source.name
         if target.exists():
             continue

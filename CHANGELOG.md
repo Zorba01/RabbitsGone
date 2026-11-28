@@ -2,6 +2,12 @@
 
 Every release is listed here, newest first. The version number is in `VERSION`.
 
+## 0.2.9
+
+- Building an Enhanced Pack now shows a progress bar at the bottom of the Settings page, with the step ("Step 1 of 2: reading pictures from the disc"), a percentage and the time left. The launcher window is a little taller to fit it.
+- The game window paints a "Rabbits Gone" loading screen with a bar and the stage until the first picture is drawn. On a fast start this lasts a fraction of a second, so it is mostly seen on slow computers.
+- Adding a game (disc extraction and build) already showed a bar in the launcher; that is unchanged. Shader compiling happens while you play and has no bar yet, and updates are not built yet, so neither has one.
+
 ## 0.2.8
 
 - Build pack now reads the game's pictures straight from your disc image (no play-through needed): new tools extract_bf.py and extract_textures.py open the game's bigfile archives and name each picture the way the game does. Tested: the game draws a rebuilt picture in place of the original. About 450 pictures are covered; the rest still come from Collect textures.

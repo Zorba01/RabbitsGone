@@ -23,7 +23,7 @@ enum {
   ID_TABS = 100, ID_LIST, ID_PLAY, ID_PATH, ID_BROWSE, ID_ADD, ID_STATUS, ID_PROGRESS, ID_LOG,
   ID_SCALE, ID_ASPECT, ID_VSYNC, ID_ATTACH, ID_FULLSCREEN, ID_SHADERS, ID_BACKUPS, ID_AUTOPLAY,
   ID_FPS, ID_PACK, ID_AUDIO_BUFFER, ID_VOLUME, ID_VOLUME_TEXT, ID_CONTROLS, ID_FOLDER, ID_SAVE, ID_SAVED, ID_ABOUT_TEXT,
-  ID_PACK_COLLECT, ID_PACK_BUILD, ID_PACK_INFO,
+  ID_PACK_COLLECT, ID_PACK_BUILD, ID_PACK_INFO, ID_PACK_BAR,
   ID_NAV, ID_NAV_PLAY = ID_NAV, ID_NAV_SETTINGS, ID_NAV_ABOUT, ID_STEAM
 };
 enum { TAB_PLAY, TAB_SETTINGS, TAB_ABOUT };
@@ -47,7 +47,7 @@ static char folder[MAX_PATH];
 static volatile LONG busy;
 #define DESIGN_WIDTH 960
 static int shift_x;
-static struct { HWND handle; int tab, x, y, w, h; } items[64];
+static struct { HWND handle; int tab, x, y, w, h; } items[128];
 static int item_count;
 
 static HWND control(int tab, const char *class_name, const char *text, DWORD style, int x, int y, int w, int h, int id) {
@@ -62,7 +62,7 @@ static HWND control(int tab, const char *class_name, const char *text, DWORD sty
   handle = CreateWindowExA(0, class_name, text, WS_CHILD | WS_VISIBLE | style, x, y, w, h, window, (HMENU)(INT_PTR)id,
                            GetModuleHandleA(0), 0);
   SendMessageA(handle, WM_SETFONT, (WPARAM)font, 1);
-  if (item_count < 64) items[item_count].handle = handle, items[item_count].tab = tab, items[item_count].x = x, items[item_count].y = y, items[item_count].w = w, items[item_count++].h = h;
+  if (item_count < 128) items[item_count].handle = handle, items[item_count].tab = tab, items[item_count].x = x, items[item_count].y = y, items[item_count].w = w, items[item_count++].h = h;
   return handle;
 }
 
@@ -409,6 +409,9 @@ static void collect_textures(void) {
 }
 
 static char pack_disc[MAX_PATH];  // The disc image to take pictures from, or empty.
+static volatile int pack_base, pack_span;  // Where this step sits in the whole bar, in percent.
+static char pack_step[64];
+static DWORD pack_started;
 
 static DWORD WINAPI build_pack(LPVOID argument) {
   int scale = (int)(INT_PTR)argument, result = 0;
@@ -421,13 +424,19 @@ static DWORD WINAPI build_pack(LPVOID argument) {
   path_in_folder(dump, sizeof dump, "texture-dump");
   path_in_folder(out, sizeof out, sub);
   snprintf(command, sizeof command, "\"%s\" -m pip install --quiet pillow numpy", python);
-  run_and_wait(command, folder);
+  pack_base = 0, pack_span = 0, pack_step[0] = 0;
+  snprintf(pack_step, sizeof pack_step, "Getting ready");
+  run_logged(command, 0);
   if (pack_disc[0]) {
+    pack_base = 0, pack_span = 60;
+    snprintf(pack_step, sizeof pack_step, "Step 1 of 2: reading pictures from the disc");
     snprintf(command, sizeof command, "\"%s\" \"%s\\recomp\\tools\\extract_textures.py\" \"%s\" \"%s\"", python, folder, pack_disc, dump);
-    run_and_wait(command, folder);
+    run_logged(command, 0);
   }
+  pack_base = pack_disc[0] ? 60 : 0, pack_span = pack_disc[0] ? 40 : 100;
+  snprintf(pack_step, sizeof pack_step, pack_disc[0] ? "Step 2 of 2: upscaling" : "Upscaling");
   snprintf(command, sizeof command, "\"%s\" \"%s\\recomp\\tools\\make_texture_pack.py\" \"%s\" \"%s\" --scale %d", python, folder, dump, out, scale);
-  result = run_and_wait(command, folder) == 0;
+  result = run_logged(command, 0) == 0;
   PostMessageA(window, WM_PACKDONE, result, 0);
   return 0;
 }
@@ -457,6 +466,8 @@ static void begin_pack_build(void) {
   }
   busy = 1;
   EnableWindow(item(ID_PACK_BUILD), FALSE);
+  pack_started = GetTickCount();
+  SendMessageA(item(ID_PACK_BAR), PBM_SETPOS, 0, 0);
   SetWindowTextA(item(ID_PACK_INFO), "Building the pack on this computer. This can take a while...");
   HANDLE thread = CreateThread(0, 0, build_pack, (LPVOID)(INT_PTR)pack_scale(tier), 0, 0);
   if (thread) CloseHandle(thread);
@@ -506,7 +517,21 @@ static void take_output(const char *text) {
     }
     line[length] = 0;
     int done, total;
-    if (sscanf(line, "[%d/%d]", &done, &total) == 2 && total > 0) {
+    if (!strncmp(line, "@@ ", 3) && busy && pack_span) {
+      int pct = 0, used = 0;
+      if (sscanf(line + 3, "%d %n", &pct, &used) >= 1) {
+        int overall = pack_base + pct * pack_span / 100;
+        DWORD elapsed = (GetTickCount() - pack_started) / 1000;
+        char info[256], eta[48] = "";
+        if (overall >= 3 && elapsed >= 5) {
+          DWORD left = (DWORD)((unsigned long long)elapsed * (100 - overall) / overall);
+          snprintf(eta, sizeof eta, " About %lu:%02lu left.", left / 60, left % 60);
+        }
+        snprintf(info, sizeof info, "%s (%d%%). %s.%s", pack_step, overall, line + 3 + used, eta);
+        SendMessageA(item(ID_PACK_BAR), PBM_SETPOS, overall, 0);
+        SetWindowTextA(item(ID_PACK_INFO), info);
+      }
+    } else if (sscanf(line, "[%d/%d]", &done, &total) == 2 && total > 0) {
       char status[64];
       SendMessageA(item(ID_PROGRESS), PBM_SETPOS, done * 100 / total, 0);
       snprintf(status, sizeof status, "Building: %d of %d files", done, total);
@@ -624,7 +649,17 @@ static void make_controls(void) {
     combo_fill(ID_PACK, tiers, 3, settings.pack_tier);
     control(TAB_SETTINGS, "BUTTON", "Collect textures", BS_OWNERDRAW, 376, y + 178, 160, 28, ID_PACK_COLLECT);
     control(TAB_SETTINGS, "BUTTON", "Build pack", BS_OWNERDRAW, 548, y + 178, 130, 28, ID_PACK_BUILD);
-    control(TAB_SETTINGS, "STATIC", "", 0, 16, y + 282, 728, 40, ID_PACK_INFO); pack_info(); }
+    control(TAB_SETTINGS, "STATIC", "", 0, 16, y + 282, 728, 40, ID_PACK_INFO); pack_info();
+    control(TAB_SETTINGS, PROGRESS_CLASSA, "", PBS_SMOOTH, 16, y + 326, 728, 10, ID_PACK_BAR);
+    SendMessageA(item(ID_PACK_BAR), PBM_SETRANGE, 0, MAKELPARAM(0, 100));
+    {
+      typedef HRESULT(WINAPI * SetTheme)(HWND, LPCWSTR, LPCWSTR);
+      HMODULE uxtheme = LoadLibraryA("uxtheme.dll");
+      SetTheme set_theme = uxtheme ? (SetTheme)GetProcAddress(uxtheme, "SetWindowTheme") : 0;
+      if (set_theme) set_theme(item(ID_PACK_BAR), L"", L"");
+    }
+    SendMessageA(item(ID_PACK_BAR), PBM_SETBARCOLOR, 0, COLOR_ACCENT);
+    SendMessageA(item(ID_PACK_BAR), PBM_SETBKCOLOR, 0, COLOR_PANEL); }
   control(TAB_SETTINGS, "BUTTON", "Edit the controls...", BS_OWNERDRAW, 16, y + 214, 200, 30, ID_CONTROLS);
   control(TAB_SETTINGS, "BUTTON", "Open the game folder", BS_OWNERDRAW, 228, y + 214, 200, 30, ID_FOLDER);
   control(TAB_SETTINGS, "BUTTON", "Save settings", BS_OWNERDRAW, 440, y + 214, 200, 30, ID_SAVE);
@@ -714,7 +749,7 @@ static LRESULT CALLBACK window_proc(HWND handle, UINT message, WPARAM wparam, LP
   }
   case WM_GETMINMAXINFO: {
     MINMAXINFO *limits = (MINMAXINFO *)lparam;
-    RECT frame = {0, 0, DESIGN_WIDTH, 720};
+    RECT frame = {0, 0, DESIGN_WIDTH, 760};
     AdjustWindowRect(&frame, WS_OVERLAPPEDWINDOW, FALSE);
     limits->ptMinTrackSize.x = frame.right - frame.left;
     limits->ptMinTrackSize.y = frame.bottom - frame.top;
@@ -853,6 +888,8 @@ static LRESULT CALLBACK window_proc(HWND handle, UINT message, WPARAM wparam, LP
   case WM_PACKDONE:
     busy = 0;
     EnableWindow(item(ID_PACK_BUILD), TRUE);
+    SendMessageA(item(ID_PACK_BAR), PBM_SETPOS, wparam == 1 ? 100 : 0, 0);
+    pack_span = 0;
     pack_info();
     if (wparam == 2) MessageBoxA(window, "Building a pack needs Python 3 (free). Install it, then try again.", APP_NAME, MB_OK | MB_ICONWARNING);
     else if (!wparam) MessageBoxA(window, "The pack could not be built. Check that the collected textures are still there.", APP_NAME, MB_OK | MB_ICONWARNING);
@@ -910,7 +947,7 @@ int launcher_run(int settings_only) {
   class_info.hbrBackground = dark_brush;
   class_info.lpszClassName = "RabbitsGoneLauncher";
   RegisterClassA(&class_info);
-  RECT size = {0, 0, DESIGN_WIDTH, 720};
+  RECT size = {0, 0, DESIGN_WIDTH, 760};
   AdjustWindowRect(&size, WS_OVERLAPPEDWINDOW, FALSE);
   char title[64];
   snprintf(title, sizeof title, APP_NAME " %s", APP_VERSION);
