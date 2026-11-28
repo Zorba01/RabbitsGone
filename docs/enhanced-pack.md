@@ -57,3 +57,5 @@ The intro and cutscenes are Bink. Plan: extract from the disc (`.bik` inside the
 
 - `lwarx`/`stwcx.` are emitted as plain loads and stores (`emit.py`). This is correct because all guest threads run one at a time on a single host thread, so there is no race to guard. Only the audio output runs on another thread, and it talks to the game only through the sample ring (atomic read and write counters with acquire/release ordering).
 - Audio output is already on its own thread (SDL stream callback), reading from a ring that the game's AI DMA fills in step with the game clock, with fractional resampling for drift. See `recomp/runtime/audio.c`.
+
+Status (0.2.7): the launcher's Settings page has Collect textures (plays the game and dumps what it draws), Build pack (upscales the dump with make_texture_pack.py) and shows the estimated and built size. Only textures drawn while collecting are covered; extracting every texture straight from the disc archives and replacing Bink videos are not done yet.

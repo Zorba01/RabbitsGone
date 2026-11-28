@@ -2,6 +2,13 @@
 
 Every release is listed here, newest first. The version number is in `VERSION`.
 
+## 0.2.7
+
+- A settings menu inside the game window (F10, F1 or Esc): Graphics, Audio, Controls and Misc pages, used with the keyboard or mouse. Changes are saved and most apply at once, so the launcher no longer has to be opened.
+- New Fill screen shape that stretches the picture over the whole window.
+- The launcher can collect textures while you play and build an Enhanced Pack from them, showing the estimated and built size. Video replacement is not done yet.
+- README pictures no longer cover the text.
+
 ## 0.2.6
 
 - The launcher and the game window can be resized or maximized. The game keeps its own shape with black bars.

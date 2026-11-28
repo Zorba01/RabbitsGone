@@ -1639,6 +1639,7 @@ static void blit_to_window(VkCommandBuffer commands, uint32_t image_index, const
   if (vk_fit_picture(blit.dstOffsets)) vk_clear_window_picture(commands, image);
   vkCmdBlitImage(commands, vk.efb_color, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR);
   efb_color_to_target(commands);
+  { static int parity; vk_draw_overlay(commands, image, (parity++) & 1); }
   barrier(commands, image, VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
           VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0);
 }

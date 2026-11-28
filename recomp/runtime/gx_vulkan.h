@@ -71,6 +71,7 @@ typedef struct {
 
   VkSwapchainKHR swapchain;
   VkExtent2D swap_extent;
+  VkFormat swap_format;
   int swap_window_width, swap_window_height;  // GLFW's count, which on a Retina screen isn't the extent's.
   VkImage *swap_images;
   VkSemaphore *swap_done;  // One per image: an image's present can outlast our frame.
@@ -104,6 +105,7 @@ void vk_create_instance_and_surface(struct GLFWwindow *window);
 void vk_create_device(void);
 void vk_create_frames(void);
 Ring vk_create_ring(VkDeviceSize size, VkBufferUsageFlags usage);
+void vk_draw_overlay(VkCommandBuffer commands, VkImage window, int slot_index);  // The in-game menu, over a window picture in TRANSFER_DST layout.
 Ring vk_create_read_ring(VkDeviceSize size);  // For the card to write and the processor to read.
 void vk_create_swapchain(void);
 int vk_swapchain_matches_window(void);

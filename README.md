@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/steam/hero_1920x620.png" alt="Rabbits Gone" width="100%"></p>
+<img src="assets/steam/hero_1920x620.png" alt="Rabbits Gone" width="100%">
 
 # Rabbits Gone
 
@@ -33,8 +33,13 @@ Developed by **Zorba01**.
 Hold **Shift** while opening to get the launcher back when "Start the game at once" is on.
 Both the launcher and the game window can be resized or maximized; the game keeps its own shape with black bars.
 
-![The launcher's Library page](docs/images/launcher-library.png)
-![The launcher's Settings page](docs/images/launcher-settings.png)
+<table>
+<tr>
+<td width="50%"><img src="docs/images/launcher-library.png" alt="The launcher's Library page"></td>
+<td width="50%"><img src="docs/images/launcher-settings.png" alt="The launcher's Settings page"></td>
+</tr>
+</table>
+
 
 ## Settings
 
@@ -43,7 +48,7 @@ shader cache, volume, audio buffer (60 to 400 ms: raise it if the sound crackles
 frame rate counter, the remote's attachment (Nunchuk or Classic Controller), save
 backups (the newest 10 are kept), the Enhanced Pack (Off, 1080p or 4K; see [docs/enhanced-pack.md](docs/enhanced-pack.md)) and a button for the controls (`controllers.ini`).
 They are saved in `launcher-settings.ini` beside the program. Logs go to `logs\`.
-Press **F1** or **F10** while playing to open the settings window; **F9** shows or hides the frame rate in the title. Volume, the frame rate display and fullscreen apply to the running game when you save; other settings apply the next start.
+Press **F10**, **F1** or **Esc** while playing to open the settings menu inside the game window (Graphics, Audio, Controls, Misc). Use the arrow keys or the mouse; changes are saved to the same file as the launcher. Volume, the frame rate display, fullscreen and the remote's attachment apply at once; settings marked with * apply the next start. **F9** shows or hides the frame rate in the title. The launcher's screen shape also has **Fill**, which stretches the picture over the whole window.
 
 ## Controls
 
@@ -58,7 +63,7 @@ The program simulates a Wii Remote with a Nunchuk (attached by default).
 | D-pad | Arrow keys |
 | 1 / 2, + / -, Home | 1 / 2, = / -, H |
 | Shake (Nunchuk and Remote) | **Q** (tap or hold) |
-| Fullscreen / settings / frame rate | F11 / F1 or F10 / F9 |
+| Fullscreen / settings menu / frame rate | F11 / F10, F1 or Esc / F9 |
 
 Rabbids Go Home opens with "Shake the Nunchuk" and "Shake the Wii Remote": press **Q**
 a few times, or hold it, until both are OK. Q shakes both on all three axes.

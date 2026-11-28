@@ -19,6 +19,7 @@
 #include <unistd.h>
 
 #include "gx_vulkan.h"
+#include "overlay.h"
 
 enum { SHOWN_SLOTS = 2 };
 
@@ -139,6 +140,8 @@ VkSemaphore vk_window_copied(int slot_index) { return slots[slot_index].copied; 
 // Moves the target area into that shape and says whether there are bars to paint black.
 int vk_fit_picture(VkOffset3D to[2]) {
   int wide = (int)vk.swap_extent.width, high = (int)vk.swap_extent.height, shown_w, shown_h, bars_x = 0, bars_y = 0;
+  const char *shape = getenv("WII_RECOMP_ASPECT");
+  if (shape && !strcmp(shape, "Fill")) return 0;  // Stretch to the whole window.
   window_aspect(&shown_w, &shown_h);
   if (wide * shown_h > high * shown_w) bars_x = (wide - high * shown_w / shown_h) / 2;
   else if (wide * shown_h < high * shown_w) bars_y = (high - wide * shown_h / shown_w) / 2;
@@ -156,6 +159,27 @@ void vk_clear_window_picture(VkCommandBuffer commands, VkImage image) {
   VkImageSubresourceRange all = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
   vkCmdClearColorImage(commands, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &black, 1, &all);
 }
+// The in-game settings menu (overlay.h), copied over the picture before it is shown.
+static Ring overlay_rings[SHOWN_SLOTS];
+
+void vk_draw_overlay(VkCommandBuffer commands, VkImage window, int slot_index) {
+  int x, y, w, h;
+  const uint32_t *pixels = overlay_image((int)vk.swap_extent.width, (int)vk.swap_extent.height, &x, &y, &w, &h);
+  if (!pixels) return;
+  Ring *ring = &overlay_rings[slot_index];
+  if (!ring->buffer) *ring = vk_create_ring((VkDeviceSize)640 * 480 * 4 * 2, VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
+  size_t bytes = (size_t)w * h * 4;
+  if (bytes > ring->size) return;
+  int swap = vk.swap_format == VK_FORMAT_R8G8B8A8_UNORM || vk.swap_format == VK_FORMAT_R8G8B8A8_SRGB;
+  uint32_t *out = (uint32_t *)ring->mapped;
+  for (size_t i = 0; i < (size_t)w * h; i++) {
+    uint32_t p = pixels[i];
+    out[i] = swap ? ((p & 0xff00ff00u) | ((p & 0xff) << 16) | ((p >> 16) & 0xff)) | 0xff000000u : p | 0xff000000u;
+  }
+  VkBufferImageCopy region = {.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, .imageOffset = {x, y, 0}, .imageExtent = {(uint32_t)w, (uint32_t)h, 1}};
+  vkCmdCopyBufferToImage(commands, ring->buffer, window, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+}
+
 // After the frame that copied the picture has been submitted, signalling copied. from
 // is the area of the picture to show and to where it goes in the window.
 // Returns 1 if the window needs a new swapchain.
@@ -186,6 +210,7 @@ int vk_window_show(int slot_index, const VkOffset3D from[2], const VkOffset3D to
                       .srcOffsets = {from[0], from[1]}, .dstOffsets = {fitted[0], fitted[1]}};
   vk_window_test_stall(commands);
   vkCmdBlitImage(commands, slot->image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, window, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR);
+  vk_draw_overlay(commands, window, slot_index);
   image_barrier(commands, window, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_ACCESS_TRANSFER_WRITE_BIT, 0,
                 VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
   vk_check(vkEndCommandBuffer(commands), "finishing commands");

@@ -15,10 +15,12 @@
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "audio.h"
 #include "console.h"
 #include "launcher.h"
+#include "overlay.h"
 #include "controllers.h"
 #include "gx_backend.h"
 #include "hardware.h"
@@ -102,24 +104,11 @@ static void on_key(GLFWwindow *from, int key, int scancode, int action, int mods
     set_fullscreen(!fullscreen);
     return;
   }
-  if (action == GLFW_PRESS && (key == GLFW_KEY_F10 || key == GLFW_KEY_F1)) {
-#ifdef _WIN32
-    // The settings window opens beside the game; volume, the frame rate display and
-    // fullscreen apply as soon as it's saved, the rest the next time a game starts.
-    char program[MAX_PATH];
-    if (GetModuleFileNameA(0, program, sizeof program)) {
-      char command[MAX_PATH + 16];
-      snprintf(command, sizeof command, "\"%s\" --settings", program);
-      STARTUPINFOA startup = {sizeof startup};
-      PROCESS_INFORMATION process;
-      if (CreateProcessA(0, command, 0, 0, FALSE, 0, 0, 0, &startup, &process)) {
-        CloseHandle(process.hThread);
-        CloseHandle(process.hProcess);
-      }
-    }
-#endif
+  if (action == GLFW_PRESS && (key == GLFW_KEY_F10 || key == GLFW_KEY_F1 || (key == GLFW_KEY_ESCAPE && !overlay_visible()))) {
+    overlay_toggle();
     return;
   }
+  if (overlay_key(key, action)) return;
   int down = action != GLFW_RELEASE, player = controllers_keyboard_player();
   KeyControl controls[KEY_CONTROLS];
   int count = controllers_controls_for(key, controls, KEY_CONTROLS);
@@ -157,6 +146,13 @@ static void on_key(GLFWwindow *from, int key, int scancode, int action, int mods
 static int scripted(void) { return getenv("WII_RECOMP_CONTROL") != 0; }
 
 static void on_mouse_move(GLFWwindow *from, double x, double y) {
+  if (overlay_visible()) {
+    int ww, wh, fw, fh;
+    glfwGetWindowSize(from, &ww, &wh);
+    glfwGetFramebufferSize(from, &fw, &fh);
+    overlay_move(x * fw / (ww ? ww : 1), y * fh / (wh ? wh : 1));
+    return;
+  }
   if (scripted()) return;
   int width, height;
   glfwGetWindowSize(from, &width, &height);
@@ -167,7 +163,16 @@ static void on_mouse_move(GLFWwindow *from, double x, double y) {
 }
 
 static void on_mouse_button(GLFWwindow *from, int button, int action, int mods) {
-  (void)from; (void)mods;
+  (void)mods;
+  if (overlay_visible()) {
+    double x, y;
+    int ww, wh, fw, fh;
+    glfwGetCursorPos(from, &x, &y);
+    glfwGetWindowSize(from, &ww, &wh);
+    glfwGetFramebufferSize(from, &fw, &fh);
+    overlay_click(x * fw / (ww ? ww : 1), y * fh / (wh ? wh : 1), button, action);
+    return;
+  }
   if (scripted()) return;
   int player = controllers_mouse_player();
   if (player >= 0 && button == GLFW_MOUSE_BUTTON_LEFT) input_hold(player, BUTTON_A, action == GLFW_PRESS);
@@ -200,6 +205,7 @@ void window_create(void) {
 #endif
   if (!glfwInit()) { fprintf(stderr, "stop: no window system\n"); exit(10); }
   stay_awake();
+  overlay_init();
   gx_backend_choose();
   gx_backend->window_prepare();
   glfwWindowHint(GLFW_COCOA_RETINA_FRAMEBUFFER, GLFW_FALSE);  // The game draws 640x456; 4x the pixels adds cost, not detail.
@@ -260,11 +266,14 @@ static void update_title(double fps) {
   glfwSetWindowTitle(window, title);
 }
 
+static _Atomic int settings_dirty;
+void window_settings_changed(void) { atomic_store(&settings_dirty, 1); }
+
 static void watch_settings(double now, double fps) {
   static double next_check, last_fps = -1;
   static LauncherSettings seen;
   static int have_seen;
-  if (now < next_check) return;
+  if (now < next_check && !atomic_exchange(&settings_dirty, 0)) return;
   next_check = now + 1;
   if (!have_seen) {
     launcher_load(&seen);
@@ -277,6 +286,12 @@ static void watch_settings(double now, double fps) {
     if (now_settings.volume != seen.volume) audio_set_volume(now_settings.volume);
     if (now_settings.show_fps != seen.show_fps) show_fps = now_settings.show_fps;
     if (now_settings.fullscreen != seen.fullscreen) set_fullscreen(now_settings.fullscreen);
+    if (strcmp(now_settings.attachment, seen.attachment)) {
+      Attachment kind;
+      int player = controllers_keyboard_player();
+      if (player >= 0 && input_attachment_named(now_settings.attachment, &kind)) input_attach(player, kind);
+    }
+    setenv("WII_RECOMP_ASPECT", now_settings.aspect, 1);
     seen = now_settings;
   }
   if (show_fps || last_fps >= 0) update_title(fps);

@@ -16,12 +16,14 @@
 
 #define WM_LOG (WM_APP + 1)
 #define WM_FINISHED (WM_APP + 2)
+#define WM_PACKDONE (WM_APP + 3)
 #define BACKUPS_KEPT 10
 
 enum {
   ID_TABS = 100, ID_LIST, ID_PLAY, ID_PATH, ID_BROWSE, ID_ADD, ID_STATUS, ID_PROGRESS, ID_LOG,
   ID_SCALE, ID_ASPECT, ID_VSYNC, ID_ATTACH, ID_FULLSCREEN, ID_SHADERS, ID_BACKUPS, ID_AUTOPLAY,
   ID_FPS, ID_PACK, ID_AUDIO_BUFFER, ID_VOLUME, ID_VOLUME_TEXT, ID_CONTROLS, ID_FOLDER, ID_SAVE, ID_SAVED, ID_ABOUT_TEXT,
+  ID_PACK_COLLECT, ID_PACK_BUILD, ID_PACK_INFO,
   ID_NAV, ID_NAV_PLAY = ID_NAV, ID_NAV_SETTINGS, ID_NAV_ABOUT, ID_STEAM
 };
 enum { TAB_PLAY, TAB_SETTINGS, TAB_ABOUT };
@@ -347,6 +349,105 @@ finished:
   return 0;
 }
 
+// ---- the Enhanced Pack ----------------------------------------------------------------
+
+static void folder_stats(const char *path, unsigned *files, unsigned long long *bytes) {
+  char pattern[MAX_PATH];
+  WIN32_FIND_DATAA found;
+  snprintf(pattern, sizeof pattern, "%s\\*", path);
+  HANDLE find = FindFirstFileA(pattern, &found);
+  if (find == INVALID_HANDLE_VALUE) return;
+  do {
+    if (!strcmp(found.cFileName, ".") || !strcmp(found.cFileName, "..")) continue;
+    if (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+      char child[MAX_PATH];
+      snprintf(child, sizeof child, "%s\\%s", path, found.cFileName);
+      folder_stats(child, files, bytes);
+    } else {
+      (*files)++;
+      *bytes += ((unsigned long long)found.nFileSizeHigh << 32) | found.nFileSizeLow;
+    }
+  } while (FindNextFileA(find, &found));
+  FindClose(find);
+}
+
+static int pack_scale(const char *tier) { return !strcmp(tier, "4K") ? 4 : 2; }
+
+static void pack_info(void) {
+  char tier[8], dump[MAX_PATH], built[MAX_PATH], text[400];
+  unsigned dump_files = 0, built_files = 0;
+  unsigned long long dump_bytes = 0, built_bytes = 0;
+  combo_read(ID_PACK, tier, sizeof tier);
+  path_in_folder(dump, sizeof dump, "texture-dump");
+  folder_stats(dump, &dump_files, &dump_bytes);
+  if (!strcmp(tier, "Off")) {
+    snprintf(text, sizeof text, "Pick 1080p or 4K. Collected so far: %u textures, %.0f MB.", dump_files, dump_bytes / 1048576.0);
+  } else {
+    int scale = pack_scale(tier);
+    char sub[32];
+    snprintf(sub, sizeof sub, "texture-pack\\%s", tier);
+    path_in_folder(built, sizeof built, sub);
+    folder_stats(built, &built_files, &built_bytes);
+    snprintf(text, sizeof text, "Collected: %u textures, %.0f MB. Estimated %s pack: about %.0f MB. %s", dump_files, dump_bytes / 1048576.0, tier,
+             dump_bytes * scale * scale / 1048576.0, built_files ? "" : "Not built yet.");
+    if (built_files) {
+      size_t at = strlen(text);
+      snprintf(text + at, sizeof text - at, "Built: %u textures, %.0f MB.", built_files, built_bytes / 1048576.0);
+    }
+  }
+  SetWindowTextA(item(ID_PACK_INFO), text);
+}
+
+static void collect_textures(void) {
+  char dump[MAX_PATH];
+  path_in_folder(dump, sizeof dump, "texture-dump");
+  CreateDirectoryA(dump, 0);
+  SetEnvironmentVariableA("WII_RECOMP_TEXTURE_DUMP", dump);
+  play();
+}
+
+static DWORD WINAPI build_pack(LPVOID argument) {
+  int scale = (int)(INT_PTR)argument, result = 0;
+  char python[MAX_PATH] = "", command[4 * MAX_PATH], dump[MAX_PATH], out[MAX_PATH], sub[32];
+  if (!find_python(python, sizeof python)) {
+    PostMessageA(window, WM_PACKDONE, 2, 0);
+    return 0;
+  }
+  snprintf(sub, sizeof sub, "texture-pack\\%s", scale == 4 ? "4K" : "1080p");
+  path_in_folder(dump, sizeof dump, "texture-dump");
+  path_in_folder(out, sizeof out, sub);
+  snprintf(command, sizeof command, "\"%s\" -m pip install --quiet pillow", python);
+  run_and_wait(command, folder);
+  snprintf(command, sizeof command, "\"%s\" \"%s\\recomp\\tools\\make_texture_pack.py\" \"%s\" \"%s\" --scale %d", python, folder, dump, out, scale);
+  result = run_and_wait(command, folder) == 0;
+  PostMessageA(window, WM_PACKDONE, result, 0);
+  return 0;
+}
+
+static void begin_pack_build(void) {
+  char tier[8], dump[MAX_PATH];
+  unsigned files = 0;
+  unsigned long long bytes = 0;
+  if (busy) return;
+  combo_read(ID_PACK, tier, sizeof tier);
+  if (!strcmp(tier, "Off")) {
+    MessageBoxA(window, "Pick 1080p or 4K first.", APP_NAME, MB_OK | MB_ICONINFORMATION);
+    return;
+  }
+  path_in_folder(dump, sizeof dump, "texture-dump");
+  folder_stats(dump, &files, &bytes);
+  if (!files) {
+    MessageBoxA(window, "No textures collected yet. Press \"Collect textures\", play through what you want sharper, then close the game and build.",
+                APP_NAME, MB_OK | MB_ICONINFORMATION);
+    return;
+  }
+  busy = 1;
+  EnableWindow(item(ID_PACK_BUILD), FALSE);
+  SetWindowTextA(item(ID_PACK_INFO), "Building the pack on this computer. This can take a while...");
+  HANDLE thread = CreateThread(0, 0, build_pack, (LPVOID)(INT_PTR)pack_scale(tier), 0, 0);
+  if (thread) CloseHandle(thread);
+}
+
 static int is_disc_image(const char *path) {
   const char *extensions[] = {".iso", ".rvz", ".wbfs", ".wia", ".ciso", ".gcz", ".tgc"};
   const char *dot = strrchr(path, '.');
@@ -438,7 +539,7 @@ static void open_controllers(void) {
 
 static void make_controls(void) {
   const int top = BANNER_HEIGHT + 22;
-  static const char *scales[] = {"1", "3/2", "2", "5/2", "3", "4"}, *aspects[] = {"16:9", "4:3"}, *syncs[] = {"on", "off", "mailbox"},
+  static const char *scales[] = {"1", "3/2", "2", "5/2", "3", "4"}, *aspects[] = {"16:9", "4:3", "Fill"}, *syncs[] = {"on", "off", "mailbox"},
                     *attachments[] = {"nunchuk", "classic", "none"}, *buffers[] = {"60", "100", "150", "200", "300", "400"};
   char text[64];
   static const char *nav[] = {"Library", "Settings", "About"};
@@ -470,7 +571,7 @@ static void make_controls(void) {
 
   const struct { const char *label; int id; const char *const *values; int count; const char *current; const char *hint; } rows[] = {
       {"Picture size (times the Wii's)", ID_SCALE, scales, 6, settings.scale, "Higher is sharper and needs a stronger graphics card."},
-      {"Screen shape", ID_ASPECT, aspects, 2, settings.aspect, "Wide (16:9) or the Wii's classic 4:3."},
+      {"Screen shape", ID_ASPECT, aspects, 3, settings.aspect, "Wide (16:9), classic 4:3, or Fill to stretch to the whole window."},
       {"Vertical sync", ID_VSYNC, syncs, 3, settings.vsync, "Off shows pictures at once and can tear."},
       {"Wii Remote attachment", ID_ATTACH, attachments, 3, settings.attachment, "F2 changes it while playing."}};
   for (int i = 0; i < 4; i++) {
@@ -507,7 +608,9 @@ static void make_controls(void) {
     control(TAB_SETTINGS, "STATIC", "Enhanced Pack", 0, 16, y + 184, 220, 20, 0);
     control(TAB_SETTINGS, "COMBOBOX", "", CBS_DROPDOWNLIST | WS_VSCROLL, 244, y + 180, 120, 200, ID_PACK);
     combo_fill(ID_PACK, tiers, 3, settings.pack_tier);
-    control(TAB_SETTINGS, "STATIC", "Sharper textures you made yourself (docs/enhanced-pack.md).", 0, 376, y + 184, 370, 20, 0); }
+    control(TAB_SETTINGS, "BUTTON", "Collect textures", BS_OWNERDRAW, 376, y + 178, 160, 28, ID_PACK_COLLECT);
+    control(TAB_SETTINGS, "BUTTON", "Build pack", BS_OWNERDRAW, 548, y + 178, 130, 28, ID_PACK_BUILD);
+    control(TAB_SETTINGS, "STATIC", "", 0, 16, y + 282, 728, 40, ID_PACK_INFO); pack_info(); }
   control(TAB_SETTINGS, "BUTTON", "Edit the controls...", BS_OWNERDRAW, 16, y + 214, 200, 30, ID_CONTROLS);
   control(TAB_SETTINGS, "BUTTON", "Open the game folder", BS_OWNERDRAW, 228, y + 214, 200, 30, ID_FOLDER);
   control(TAB_SETTINGS, "BUTTON", "Save settings", BS_OWNERDRAW, 440, y + 214, 200, 30, ID_SAVE);
@@ -691,6 +794,9 @@ static LRESULT CALLBACK window_proc(HWND handle, UINT message, WPARAM wparam, LP
     else if (id == ID_LIST && code == LBN_DBLCLK) play();
     else if (id == ID_BROWSE) browse();
     else if (id == ID_ADD) begin_install();
+    else if (id == ID_PACK && code == CBN_SELCHANGE) pack_info();
+    else if (id == ID_PACK_COLLECT) collect_textures();
+    else if (id == ID_PACK_BUILD) begin_pack_build();
     else if (id == ID_CONTROLS) open_controllers();
     else if (id == ID_FOLDER) ShellExecuteA(window, "open", folder, 0, 0, SW_SHOW);
     else if (id == ID_SAVE) {
@@ -729,6 +835,13 @@ static LRESULT CALLBACK window_proc(HWND handle, UINT message, WPARAM wparam, LP
     } else {
       SetWindowTextA(item(ID_STATUS), "That did not finish; the log above says why.");
     }
+    return 0;
+  case WM_PACKDONE:
+    busy = 0;
+    EnableWindow(item(ID_PACK_BUILD), TRUE);
+    pack_info();
+    if (wparam == 2) MessageBoxA(window, "Building a pack needs Python 3 (free). Install it, then try again.", APP_NAME, MB_OK | MB_ICONWARNING);
+    else if (!wparam) MessageBoxA(window, "The pack could not be built. Check that the collected textures are still there.", APP_NAME, MB_OK | MB_ICONWARNING);
     return 0;
   case WM_CLOSE:
     if (busy && MessageBoxA(handle, "The game is still being built. Close anyway?", APP_NAME, MB_YESNO | MB_ICONWARNING) != IDYES) return 0;

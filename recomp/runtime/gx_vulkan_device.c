@@ -442,6 +442,7 @@ void vk_create_swapchain(void) {
   for (uint32_t i = 0; i < vk.swap_count; i++) vkDestroySemaphore(vk.device, vk.swap_done[i], 0);
   if (old) vkDestroySwapchainKHR(vk.device, old, 0);
   vk.swap_extent = extent;
+  vk.swap_format = format.format;
   vkGetSwapchainImagesKHR(vk.device, vk.swapchain, &vk.swap_count, 0);
   vk.swap_images = realloc(vk.swap_images, vk.swap_count * sizeof *vk.swap_images);
   vk.swap_done = realloc(vk.swap_done, vk.swap_count * sizeof *vk.swap_done);
