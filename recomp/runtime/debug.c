@@ -22,6 +22,7 @@
 #include "audio.h"
 #include "cpu.h"
 #include "debug.h"
+#include "diag.h"
 #include "gaps.h"
 #include "gx.h"
 #include "hardware.h"
@@ -36,25 +37,28 @@ enum {
 
 static int is_guest(uint32_t address) { return (address >= 0x80000000u && address < 0x81800000u) || (address >= 0x90000000u && address < 0x94000000u); }
 
-void debug_threads(void) {
+void debug_threads_to(FILE *out) {
   uint32_t thread = rd32(ACTIVE_THREADS);
-  gx_stream_report();
-  fprintf(stderr, "interrupts: cause %08x mask %08x msr %08x os masks %08x %08x pe status %04x\n", hw_read(0xcc003000u, 4),
+  if (out == stderr) gx_stream_report();
+  fprintf(out, "interrupts: cause %08x mask %08x msr %08x os masks %08x %08x pe status %04x\n", hw_read(0xcc003000u, 4),
           hw_read(0xcc003004u, 4), cpu.msr, rd32(0x800000c4), rd32(0x800000c8), hw_read(0xcc00100au, 2));
   for (int n = 0; n < MAX_THREADS && is_guest(thread); n++) {
     // The thread running now has its registers in the processor, not in its context.
     int running = thread == rd32(CURRENT_THREAD);
     uint32_t stack = running ? cpu.r[1] : rd32(thread + 4);
-    fprintf(stderr, "thread %08x state %u priority %d (base %d) pc %08x link %08x calls:", thread, rd16(thread + THREAD_STATE),
+    fprintf(out, "thread %08x%s state %u priority %d (base %d) pc %08x link %08x calls:", thread, running ? " (running)" : "", rd16(thread + THREAD_STATE),
             (int)rd32(thread + THREAD_PRIORITY), (int)rd32(thread + THREAD_BASE_PRIORITY), rd32(thread + CONTEXT_SRR0), rd32(thread + CONTEXT_LR));
     for (int depth = 0; depth < STACK_DEPTH && is_guest(stack); depth++) {
-      fprintf(stderr, " %08x", rd32(stack + 4));
+      fprintf(out, " %08x", rd32(stack + 4));
       stack = rd32(stack);
     }
-    fprintf(stderr, "\n");
+    fprintf(out, "\n");
     thread = rd32(thread + THREAD_NEXT_ACTIVE);
   }
+  if (cpu.lr) fprintf(out, "processor now: lr %08x r1 %08x r3 %08x\n", cpu.lr, cpu.r[1], cpu.r[3]);
 }
+
+void debug_threads(void) { debug_threads_to(stderr); }
 
 // Linear, as this is only ever reached on the way to something unusual.
 void debug_unsupported(const char *id, const char *what, uint32_t value) {
@@ -305,6 +309,7 @@ static void samples_frame(int slow) { (void)slow; }
 // WII_RECOMP_FRAME_LOG=1 prints the time since the last frame shown, for each frame, so a
 // tool can tell an even 60 from frames that come in fits (recomp/tools/race_bench.py).
 void stage_frame(float gap_ms) {
+  diag_frame();
   static int frame_log = -1, slow_samples = -1;
   // WII_RECOMP_FRAME_LOG=2 adds how long the game's thread waited with nothing to do in
   // that frame: what's left of a capped frame, so machines can be compared under the cap.
@@ -357,6 +362,7 @@ volatile int debug_threads_now;
 
 void debug_poll(uint64_t seconds_running) {
   static int done;
+  diag_start();
   if (debug_threads_now) {
     debug_threads_now = 0;
     debug_threads();

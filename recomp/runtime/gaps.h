@@ -8,6 +8,7 @@
 // default value, so the list stays short.
 #pragma once
 #include <stdint.h>
+#include <stdio.h>
 
 // Logs "gap: <id> 0x<detail>" the first time.
 void gap_hit(const char *id, uint32_t detail);
@@ -17,3 +18,4 @@ void gap_note(const char *id, uint32_t detail);
 
 // Rewrites the file if anything is new. Called every second and at exit.
 void gap_flush(void);
+void gap_describe(FILE *out);  // Every gap met, with how often (the bug report's).

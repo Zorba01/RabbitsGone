@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "audio.h"
+#include "diag.h"
 #include "console.h"
 #include "launcher.h"
 #include "overlay.h"
@@ -159,6 +160,10 @@ static void set_fullscreen(int on) {
 static void on_key(GLFWwindow *from, int key, int scancode, int action, int mods) {
   (void)from; (void)scancode;
   if (action == GLFW_REPEAT && (key == GLFW_KEY_F10 || key == GLFW_KEY_F1 || key == GLFW_KEY_F9)) return;
+  if (action == GLFW_PRESS && key == GLFW_KEY_F8) {
+    diag_request_report();
+    return;
+  }
   if (action == GLFW_PRESS && key == GLFW_KEY_F9) {
     show_fps = !show_fps;
     update_title(0);
@@ -239,6 +244,7 @@ static void on_mouse_move(GLFWwindow *from, double x, double y) {
   if (py < -1) py = -1;
   if (py > 1) py = 1;
   int player = controllers_mouse_player();
+  if (getenv("WII_RECOMP_MOUSE_LOG")) fprintf(stderr, "mouse: pointer %.3f %.3f player %d window %dx%d picture %.1f %.1f %.1f %.1f at %.1f %.1f\n", px, py, player, width, height, left, top, inner_w, inner_h, x, y);
   if (player >= 0 && controllers_player(player)->pointer & POINTER_MOUSE) {
     input_pointer(player, px, py);
   }
@@ -257,6 +263,7 @@ static void on_mouse_button(GLFWwindow *from, int button, int action, int mods) 
   }
   if (scripted()) return;
   int player = controllers_mouse_player();
+  if (getenv("WII_RECOMP_MOUSE_LOG")) fprintf(stderr, "mouse: button %d %s player %d\n", button, action == GLFW_PRESS ? "down" : "up", player);
   if (player >= 0 && button == GLFW_MOUSE_BUTTON_LEFT) input_hold(player, BUTTON_A, action == GLFW_PRESS);
   if (player >= 0 && button == GLFW_MOUSE_BUTTON_RIGHT) input_hold(player, BUTTON_B, action == GLFW_PRESS);
 }

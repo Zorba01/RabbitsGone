@@ -1,5 +1,6 @@
 #pragma once
 #include <stdint.h>
+#include <stdio.h>
 
 // Time spent per frame, reported for slow frames when WII_RECOMP_ACTIVITY is set.
 enum { STAGE_STREAM, STAGE_PRESENT, STAGE_DISC, STAGE_AUDIO, STAGE_IDLE, STAGE_HANDED, STAGE_COUNT };
@@ -22,6 +23,7 @@ void stage_sample_thread(int graphics);
 extern volatile int stage_samples_paused;  // Set around work that isn't the thread's own, which then isn't sampled.
 
 void debug_threads(void);
+void debug_threads_to(FILE *out);  // The same into a file (the bug report's).
 // Each call of a function built with WII_RECOMP_EMIT_TRACE (emit.py) lands here, with its address.
 void debug_trace_call(unsigned address);
 extern volatile int debug_threads_now;  // Set by the control pipe's "threads": listed once, soon.

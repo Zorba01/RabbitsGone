@@ -41,6 +41,15 @@ static Gap *find(const char *id, uint32_t detail, int *fresh) {
   }
 }
 
+void gap_describe(FILE *out) {
+  if (pthread_mutex_trylock(&lock)) { fprintf(out, "(gap table busy)\n"); return; }
+  for (int i = 0; i < SLOTS; i++) {
+    if (gaps[i].id) fprintf(out, "gap %s 0x%x x%llu first from %08x\n", gaps[i].id, gaps[i].detail, (unsigned long long)gaps[i].count, gaps[i].lr);
+  }
+  if (!used) fprintf(out, "(none)\n");
+  pthread_mutex_unlock(&lock);
+}
+
 void gap_flush(void) {
   static const char *path;
   static int looked;

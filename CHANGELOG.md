@@ -2,6 +2,13 @@
 
 Every release is listed here, newest first. The version number is in `VERSION`.
 
+## 0.3.1
+
+- Mouse fix: a connected gamepad (including Steam's virtual pad) no longer overrides the mouse pointer every frame.
+- New bug reports: press F8 in the game, or use Settings, Create bug report in the launcher. If the game stops showing pictures for 10 seconds, a report is made by itself. It is saved as `diagnostics\report-*.zip` and holds thread positions, gaps, log, settings, GPU and a screenshot. No game data.
+- New "Verbose log" setting in the launcher.
+- `recomp/tools/mouse_check.py` checks the mouse at several window sizes before each release.
+
 ## 0.3.0
 
 - Picture size goes up to 6x the Wii's (about 4K).

@@ -19,6 +19,7 @@ typedef struct {
   char audio_buffer[8]; // Milliseconds of sound kept ready: 60 to 400. More rides out slow moments.
   int save_backups;    // Copy the saves to SaveBackups when a game starts.
   int auto_play;       // Start the game at once when the program opens; Shift opens the launcher.
+  int verbose_log;     // Extra lines in the log (a status line every second), for bug reports.
   char aa[8];          // Anti-aliasing: Off, FXAA, 2x or 4x (multisampling).
   char aniso[8];       // Anisotropic filtering: Off, 2x, 4x, 8x or 16x.
   char last_folder[512];

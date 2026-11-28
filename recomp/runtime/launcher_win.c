@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "diag.h"
 #include "launcher.h"
 #include "version.h"
 
@@ -22,7 +23,7 @@ enum {
   ID_TABS = 100, ID_LIST, ID_PLAY, ID_PATH, ID_BROWSE, ID_ADD, ID_STATUS, ID_PROGRESS, ID_LOG,
   ID_SCALE, ID_ASPECT, ID_VSYNC, ID_ATTACH, ID_FULLSCREEN, ID_SHADERS, ID_BACKUPS, ID_AUTOPLAY,
   ID_FPS, ID_AA, ID_ANISO, ID_AUDIO_BUFFER, ID_VOLUME, ID_VOLUME_TEXT, ID_CONTROLS, ID_FOLDER, ID_SAVE, ID_SAVED, ID_ABOUT_TEXT,
-  ID_NAV, ID_NAV_PLAY = ID_NAV, ID_NAV_SETTINGS, ID_NAV_ABOUT, ID_STEAM
+  ID_NAV, ID_NAV_PLAY = ID_NAV, ID_NAV_SETTINGS, ID_NAV_ABOUT, ID_STEAM, ID_VERBOSE, ID_BUGREPORT
 };
 enum { TAB_PLAY, TAB_SETTINGS, TAB_ABOUT };
 static int start_tab = TAB_PLAY, current_tab = TAB_PLAY;
@@ -123,6 +124,7 @@ static void settings_collect(void) {
   settings.shader_cache = IsDlgButtonChecked(window, ID_SHADERS) == BST_CHECKED;
   settings.save_backups = IsDlgButtonChecked(window, ID_BACKUPS) == BST_CHECKED;
   settings.auto_play = IsDlgButtonChecked(window, ID_AUTOPLAY) == BST_CHECKED;
+  settings.verbose_log = IsDlgButtonChecked(window, ID_VERBOSE) == BST_CHECKED;
   settings.volume = (int)SendMessageA(item(ID_VOLUME), TBM_GETPOS, 0, 0);
   settings.show_fps = IsDlgButtonChecked(window, ID_FPS) == BST_CHECKED;
   combo_read(ID_AUDIO_BUFFER, settings.audio_buffer, sizeof settings.audio_buffer);
@@ -513,11 +515,14 @@ static void make_controls(void) {
   control(TAB_SETTINGS, "STATIC", "Sharper textures", 0, 376, y + 184, 190, 20, 0);
   control(TAB_SETTINGS, "COMBOBOX", "", CBS_DROPDOWNLIST | WS_VSCROLL, 572, y + 180, 120, 200, ID_ANISO);
   combo_fill(ID_ANISO, aniso_modes, 5, settings.aniso);
-  control(TAB_SETTINGS, "BUTTON", "Edit the controls...", BS_OWNERDRAW, 16, y + 214, 200, 30, ID_CONTROLS);
-  control(TAB_SETTINGS, "BUTTON", "Open the game folder", BS_OWNERDRAW, 228, y + 214, 200, 30, ID_FOLDER);
-  control(TAB_SETTINGS, "BUTTON", "Save settings", BS_OWNERDRAW, 440, y + 214, 200, 30, ID_SAVE);
-  control(TAB_SETTINGS, "STATIC", "", 0, 652, y + 220, 100, 20, ID_SAVED);
+  control(TAB_SETTINGS, "BUTTON", "Edit the controls...", BS_OWNERDRAW, 16, y + 214, 170, 30, ID_CONTROLS);
+  control(TAB_SETTINGS, "BUTTON", "Open the game folder", BS_OWNERDRAW, 196, y + 214, 170, 30, ID_FOLDER);
+  control(TAB_SETTINGS, "BUTTON", "Create bug report", BS_OWNERDRAW, 376, y + 214, 170, 30, ID_BUGREPORT);
+  control(TAB_SETTINGS, "BUTTON", "Save settings", BS_OWNERDRAW, 556, y + 214, 170, 30, ID_SAVE);
+  control(TAB_SETTINGS, "STATIC", "", 0, 16, y + 282, 300, 20, ID_SAVED);
   control(TAB_SETTINGS, "STATIC", "A running game picks up volume, frame rate display and fullscreen at once; the rest next start.", 0, 16, y + 252, 728, 20, 0);
+  control(TAB_SETTINGS, "BUTTON", "Verbose log (extra status lines; F8 in the game also makes a bug report)", BS_AUTOCHECKBOX, 340, y + 282, 400, 22, ID_VERBOSE);
+  CheckDlgButton(window, ID_VERBOSE, settings.verbose_log);
 
   snprintf(text, sizeof text, APP_NAME " %s", APP_VERSION);
   control(TAB_ABOUT, "STATIC",
@@ -698,6 +703,11 @@ static LRESULT CALLBACK window_proc(HWND handle, UINT message, WPARAM wparam, LP
     else if (id == ID_ADD) begin_install();
     else if (id == ID_CONTROLS) open_controllers();
     else if (id == ID_FOLDER) ShellExecuteA(window, "open", folder, 0, 0, SW_SHOW);
+    else if (id == ID_BUGREPORT) {
+      SetWindowTextA(item(ID_SAVED), "Making the report...");
+      diag_report("made from the launcher", 1);
+      SetWindowTextA(item(ID_SAVED), "Report zip is in the diagnostics folder.");
+    }
     else if (id == ID_SAVE) {
       settings_collect();
       SetWindowTextA(item(ID_SAVED), launcher_save(&settings) ? "Saved." : "Could not save the settings file.");

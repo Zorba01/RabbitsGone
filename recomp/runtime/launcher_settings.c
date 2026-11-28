@@ -89,6 +89,7 @@ void launcher_load(LauncherSettings *s) {
     else if (!strcmp(key, "shader_cache")) s->shader_cache = truth(value);
     else if (!strcmp(key, "save_backups")) s->save_backups = truth(value);
     else if (!strcmp(key, "auto_play")) s->auto_play = truth(value);
+    else if (!strcmp(key, "verbose_log")) s->verbose_log = truth(value);
     else if (!strcmp(key, "show_fps")) s->show_fps = truth(value);
     else if (!strcmp(key, "audio_buffer")) copy_word(s->audio_buffer, sizeof s->audio_buffer, value);
     else if (!strcmp(key, "volume")) s->volume = atoi(value);
@@ -119,11 +120,12 @@ int launcher_save(const LauncherSettings *s) {
           "audio_buffer = %s\n"
           "save_backups = %s\n"
           "auto_play = %s\n"
+          "verbose_log = %s\n"
           "anti_aliasing = %s\n"
           "anisotropic = %s\n"
           "last_folder = %s\n",
           s->scale, s->aspect, s->vsync, s->attachment, s->fullscreen ? "yes" : "no", s->shader_cache ? "yes" : "no",
-          s->volume, s->show_fps ? "yes" : "no", s->audio_buffer, s->save_backups ? "yes" : "no", s->auto_play ? "yes" : "no", s->aa, s->aniso, s->last_folder);
+          s->volume, s->show_fps ? "yes" : "no", s->audio_buffer, s->save_backups ? "yes" : "no", s->auto_play ? "yes" : "no", s->verbose_log ? "yes" : "no", s->aa, s->aniso, s->last_folder);
   return fclose(file) == 0;
 }
 
@@ -142,4 +144,5 @@ void launcher_apply_env(const LauncherSettings *s) {
   setenv("WII_RECOMP_ATTACHMENT", s->attachment, 0);
   setenv("WII_RECOMP_AA", s->aa, 0);
   setenv("WII_RECOMP_ANISO", s->aniso, 0);
+  if (s->verbose_log) setenv("WII_RECOMP_VERBOSE", "1", 0);
 }

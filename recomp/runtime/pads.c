@@ -33,6 +33,7 @@ typedef struct {
   SDL_SensorType motion_accel, motion_gyro;
   uint64_t last_gyro_ns;
   uint32_t last_buttons;
+  float sent_x, sent_y;  // The pointer last given to the game from this pad.
   int rumbling;
   uint8_t lights_shown;
   uint64_t rumble_sent_ms, battery_ms;
@@ -264,7 +265,13 @@ static void pass_to_player(Pad *pad, float seconds, uint64_t now_ms) {
   uint32_t recenter = pad_button_named(settings->recenter);
   if (recenter && (pressed & recenter)) pad_pointer_centre(&pad->pointer);
   if ((settings->pointer & POINTER_STICK) && layout == PAD_AS_REMOTE) pad_pointer_stick(&pad->pointer, state.right, seconds, settings->gyro_speed);
-  if (settings->pointer & (POINTER_GYRO | POINTER_STICK)) input_pointer(player, pad->pointer.x, pad->pointer.y);
+  // Only when this pad's pointer has moved, so a controller lying still (or a virtual one,
+  // as Steam adds) doesn't hold the pointer at the centre against the mouse.
+  if ((settings->pointer & (POINTER_GYRO | POINTER_STICK)) &&
+      (fabsf(pad->pointer.x - pad->sent_x) > 0.002f || fabsf(pad->pointer.y - pad->sent_y) > 0.002f)) {
+    pad->sent_x = pad->pointer.x, pad->sent_y = pad->pointer.y;
+    input_pointer(player, pad->pointer.x, pad->pointer.y);
+  }
   if (pad->has_gyro || SDL_GamepadHasSensor(pad->gamepad, pad->motion_accel)) {
     float remote[3], nunchuk[3], turn[3], turn_remote[3];
     pad_remote_axes(pad->accel, sideways, remote);
