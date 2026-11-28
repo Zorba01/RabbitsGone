@@ -66,7 +66,7 @@ INTERFACE_HEADERS = ["cpu.h", "guest_memory.h", "title.h", "modules.h"]
 AUDIO_SOURCES = {"darwin": "audio_output_mac.c", "linux": "audio_output_linux.c", "win32": "audio_output_win.c"}
 # The network uses POSIX sockets and fork; Windows has net_win.c in their place for now.
 NETWORK_SOURCES = {"win32": ["net_win.c"]}
-LAUNCHER_SOURCES = {"win32": ["launcher_win.c"]}  # A window per platform; launcher_settings.c is shared. See docs/platforms.md.
+LAUNCHER_SOURCES = {"win32": ["launcher_win.c", "steam_win.c"]}  # A window per platform; launcher_settings.c is shared. See docs/platforms.md.
 POSIX_NETWORK_SOURCES = ["net_ip.c", "net_ssl.c", "net_routes.c"]
 # Real Wii Remotes: IOKit's HID on the Mac, Bluetooth sockets and the kernel's HID on Linux (remote_link.h).
 REMOTE_SOURCES = {"darwin": ["remote_link_mac.c"], "linux": ["remote_link_linux.c", "remote_link_hidraw.c"], "win32": ["remote_link_win.c"]}
@@ -169,7 +169,7 @@ def main():
     if WINDOWS:
         # The app's icon, which Explorer, the taskbar, the launcher and the game window use.
         lines.append(f"rule rc\n  command = {(MSYS2 / 'bin/windres.exe').as_posix()} --include-dir=../runtime/win -O coff $in -o $out\n  description = $in\n")
-        lines.append("build obj/app_icon.o: rc ../runtime/win/rabbitsgone.rc | ../runtime/win/rabbitsgone.ico")
+        lines.append("build obj/app_icon.o: rc ../runtime/win/rabbitsgone.rc | ../runtime/win/rabbitsgone.ico ../runtime/win/banner.bmp")
         objects.append("obj/app_icon.o")
     lines.append(f"build {PROGRAM}{console_outputs}: link {' '.join(objects)}")
     lines.append(f"build title.{LIBRARY_SUFFIX}: link_title {' '.join(title_objects)}{title_inputs}")

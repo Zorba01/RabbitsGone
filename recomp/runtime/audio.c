@@ -59,6 +59,7 @@ static uint32_t wave_bytes;
 // What the ring went through, counted by whichever side sees it and read once a second
 // (audio_take_counts). Nothing here steers the sound.
 static _Atomic uint32_t ran_dry, silence_played, samples_dropped, times_let_go, fill_low = UINT32_MAX, fill_high;
+#define FADE_SAMPLES 96
 static int sound_began;  // The output side's: silence before the game's first sound isn't a gap.
 
 static void put_le(uint8_t *to, uint32_t value, int bytes) {
@@ -142,7 +143,8 @@ void audio_pull(int16_t *output, uint32_t samples) {
   uint32_t position = atomic_load_explicit(&played, memory_order_relaxed);
   uint32_t waiting = atomic_load_explicit(&written, memory_order_acquire) - position;
   uint32_t done = 0;
-  if (refilling && waiting >= target) refilling = 0;
+  uint32_t fade_in = 0;
+  if (refilling && waiting >= target) refilling = 0, fade_in = 1;
   if (!refilling) {
     sound_began = 1;
     if (waiting < atomic_load_explicit(&fill_low, memory_order_relaxed)) atomic_store_explicit(&fill_low, waiting, memory_order_relaxed);
@@ -161,6 +163,13 @@ void audio_pull(int16_t *output, uint32_t samples) {
       while (read_frac >= 1 && waiting > 1) { read_frac -= 1; position++; waiting--; }
     }
     atomic_store_explicit(&played, position, memory_order_release);
+    // Sound that starts or stops at once clicks: ease it over a few milliseconds.
+    if (fade_in)
+      for (uint32_t i = 0; i < done && i < FADE_SAMPLES; i++)
+        for (int c = 0; c < AUDIO_CHANNELS; c++) output[i * AUDIO_CHANNELS + c] = (int16_t)(output[i * AUDIO_CHANNELS + c] * (int)i / FADE_SAMPLES);
+    if (done < samples)
+      for (uint32_t i = 0; i < done && i < FADE_SAMPLES; i++)
+        for (int c = 0; c < AUDIO_CHANNELS; c++) output[(done - 1 - i) * AUDIO_CHANNELS + c] = (int16_t)(output[(done - 1 - i) * AUDIO_CHANNELS + c] * (int)i / FADE_SAMPLES);
   }
   if (done < samples) {
     read_frac = 0;

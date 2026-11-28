@@ -62,3 +62,5 @@ The objects the Wii Shop Channel gives its pages (`wiiShop`, `wiiSound`) are use
 
 - [nebula](https://github.com/keepvaibin/nebula) (GPL-3.0) and [NSMBWiicompiled](https://github.com/ral1009/NSMBWiicompiled) (GPL-3.0) were read as design references only; no code was copied. Ideas adopted: a launcher with first-run setup, a settings tab, start-at-once with a Shift override, save backups (newest 10), a logs folder, versioned releases with a release workflow, and a platforms roadmap. Their game-specific fixes do not apply to Rabbids Go Home.
 - [NWiiRecomp](https://github.com/BlackLineInteractive/NWiiRecomp) (custom "Modified MIT with Commercial Restrictions" licence) was read as a design reference only; no code was copied. Ideas noted: per-game hooks from a small config file, and a call-trace switch for debugging (Rabbits Gone already has `WII_RECOMP_EMIT_TRACE`).
+
+- The launcher look (sidebar, banner, game card) follows the layout ideas of nebula and NSMBWiicompiled; the Steam artwork and icon are original designs, not Ubisoft material.

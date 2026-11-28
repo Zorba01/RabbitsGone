@@ -61,6 +61,7 @@ def main():
         if source.name != "package_windows.py":
             shutil.copy2(source, DIST / "recomp" / "tools" / source.name)
     shutil.copy2(RECOMP / "README.md", DIST / "recomp" / "README.md")
+    shutil.copytree(ROOT / "assets" / "steam", DIST / "steam-art")
     for name in ("LICENSE", "CREDITS.md"):
         shutil.copy2(ROOT / name, DIST / name)
     (DIST / "games").mkdir()

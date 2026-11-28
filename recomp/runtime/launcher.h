@@ -30,4 +30,6 @@ void launcher_apply_env(const LauncherSettings *settings);
 
 #ifdef _WIN32
 int launcher_run(int settings_only);  // The launcher window, on its settings tab if asked. Returns when it closes.
+// Adds the program to Steam as a non-Steam game, with its artwork (steam_win.c).
+int steam_add_shortcut(const char *app_folder, const char *exe, const char *game_file, char *message, size_t size);
 #endif

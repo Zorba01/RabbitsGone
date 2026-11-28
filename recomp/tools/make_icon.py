@@ -70,13 +70,13 @@ def svg():
     return "\n".join(parts) + "\n"
 
 
-def render(scale=4):
+def render(scale=4, shapes=None):
     from PIL import Image, ImageDraw
     big = SIZE * scale
     image = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     s = lambda v: v * scale
-    for shape in SHAPES:
+    for shape in shapes or SHAPES:
         kind, colour = shape[0], shape[1]
         if kind == "round_rect":
             x0, y0, x1, y1, r = shape[2:]

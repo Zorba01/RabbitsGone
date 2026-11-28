@@ -59,6 +59,10 @@ a few times, or hold it, until both are OK. Q shakes both on all three axes.
 Controllers work through SDL3. Every key can be changed in
 `controllers.ini`; see [docs/controls.md](docs/controls.md).
 
+## Steam
+
+Close Steam, open the launcher and press **Add to Steam** on the Library page. It adds a Rabbits Gone shortcut with original artwork (found in `assets/steam/`). Restart Steam to see it.
+
 ## Known issues
 
 - The game is slow to load the first time (the 89 MB game library is compiled to native

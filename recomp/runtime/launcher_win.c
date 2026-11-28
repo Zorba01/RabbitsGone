@@ -21,21 +21,25 @@
 enum {
   ID_TABS = 100, ID_LIST, ID_PLAY, ID_PATH, ID_BROWSE, ID_ADD, ID_STATUS, ID_PROGRESS, ID_LOG,
   ID_SCALE, ID_ASPECT, ID_VSYNC, ID_ATTACH, ID_FULLSCREEN, ID_SHADERS, ID_BACKUPS, ID_AUTOPLAY,
-  ID_FPS, ID_AUDIO_BUFFER, ID_VOLUME, ID_VOLUME_TEXT, ID_CONTROLS, ID_FOLDER, ID_SAVE, ID_SAVED, ID_ABOUT_TEXT
+  ID_FPS, ID_AUDIO_BUFFER, ID_VOLUME, ID_VOLUME_TEXT, ID_CONTROLS, ID_FOLDER, ID_SAVE, ID_SAVED, ID_ABOUT_TEXT,
+  ID_NAV, ID_NAV_PLAY = ID_NAV, ID_NAV_SETTINGS, ID_NAV_ABOUT, ID_STEAM
 };
 enum { TAB_PLAY, TAB_SETTINGS, TAB_ABOUT };
-static int start_tab = TAB_PLAY;
+static int start_tab = TAB_PLAY, current_tab = TAB_PLAY;
 
-static HWND window, tabs;
-static HFONT font, big_font;
+#define BANNER_HEIGHT 212
+#define SIDEBAR_WIDTH 184
+static HWND window;
+static HFONT font, big_font, small_font;
 static HBRUSH dark_brush, panel_brush;
+static HBITMAP banner;
 
-// The launcher's look: a dark window with game cards, in the Rabbids' purple.
-#define COLOR_BACK RGB(24, 24, 32)
-#define COLOR_PANEL RGB(38, 38, 52)
-#define COLOR_TEXT RGB(236, 236, 244)
-#define COLOR_DIM RGB(150, 150, 170)
-#define COLOR_ACCENT RGB(138, 92, 214)
+// The launcher's look: dark, with the gold of the artwork.
+#define COLOR_BACK RGB(21, 21, 28)
+#define COLOR_PANEL RGB(36, 33, 42)
+#define COLOR_TEXT RGB(240, 236, 226)
+#define COLOR_DIM RGB(160, 150, 130)
+#define COLOR_ACCENT RGB(232, 181, 58)
 static LauncherSettings settings;
 static char folder[MAX_PATH];
 static volatile LONG busy;
@@ -44,13 +48,15 @@ static int item_count;
 
 static HWND control(int tab, const char *class_name, const char *text, DWORD style, int x, int y, int w, int h, int id) {
   // A themed checkbox ignores the dark colours, so its label is a separate text.
-  if (class_name[0] == 'B' && (style & BS_AUTOCHECKBOX) == BS_AUTOCHECKBOX && text[0]) {
+  if (class_name[0] == 'B' && (style & 0xF) == BS_AUTOCHECKBOX && text[0]) {
     control(tab, "STATIC", text, SS_NOTIFY, x + 24, y + 3, w - 24, 20, 0);
     text = "";
     w = 20;
   }
-  HWND handle = CreateWindowExA(0, class_name, text, WS_CHILD | WS_VISIBLE | style, x, y, w, h, window, (HMENU)(INT_PTR)id,
-                                GetModuleHandleA(0), 0);
+  HWND handle;
+  if (tab >= 0) x += SIDEBAR_WIDTH;
+  handle = CreateWindowExA(0, class_name, text, WS_CHILD | WS_VISIBLE | style, x, y, w, h, window, (HMENU)(INT_PTR)id,
+                           GetModuleHandleA(0), 0);
   SendMessageA(handle, WM_SETFONT, (WPARAM)font, 1);
   if (item_count < 64) items[item_count].handle = handle, items[item_count++].tab = tab;
   return handle;
@@ -59,7 +65,9 @@ static HWND control(int tab, const char *class_name, const char *text, DWORD sty
 static HWND item(int id) { return GetDlgItem(window, id); }
 
 static void show_tab(int tab) {
+  current_tab = tab;
   for (int i = 0; i < item_count; i++) ShowWindow(items[i].handle, items[i].tab < 0 || items[i].tab == tab ? SW_SHOW : SW_HIDE);
+  for (int id = ID_NAV_PLAY; id <= ID_NAV_ABOUT; id++) InvalidateRect(item(id), 0, TRUE);
 }
 
 static void path_in_folder(char *out, size_t size, const char *name) { snprintf(out, size, "%s\\%s", folder, name); }
@@ -426,37 +434,35 @@ static void open_controllers(void) {
 }
 
 static void make_controls(void) {
-  const int top = 84;
+  const int top = BANNER_HEIGHT + 22;
   static const char *scales[] = {"1", "3/2", "2", "5/2", "3", "4"}, *aspects[] = {"16:9", "4:3"}, *syncs[] = {"on", "off", "mailbox"},
                     *attachments[] = {"nunchuk", "classic", "none"}, *buffers[] = {"60", "100", "150", "200", "300", "400"};
   char text[64];
-  control(-1, "STATIC", APP_NAME, 0, 16, 10, 300, 30, 0);
-  SendMessageA(items[item_count - 1].handle, WM_SETFONT, (WPARAM)big_font, 1);
-  snprintf(text, sizeof text, "Version %s", APP_VERSION);
-  control(-1, "STATIC", text, SS_RIGHT, 560, 8, 184, 20, 0);
-  control(-1, "STATIC", "Developed by Zorba01", SS_RIGHT, 560, 27, 184, 18, 0);
-  tabs = CreateWindowExA(0, WC_TABCONTROLA, "", WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS, 12, 48, 736, 28, window, (HMENU)ID_TABS, GetModuleHandleA(0), 0);
-  SendMessageA(tabs, WM_SETFONT, (WPARAM)font, 1);
-  TCITEMA tab = {TCIF_TEXT};
-  tab.pszText = "Play";
-  SendMessageA(tabs, TCM_INSERTITEMA, TAB_PLAY, (LPARAM)&tab);
-  tab.pszText = "Settings";
-  SendMessageA(tabs, TCM_INSERTITEMA, TAB_SETTINGS, (LPARAM)&tab);
-  tab.pszText = "About";
-  SendMessageA(tabs, TCM_INSERTITEMA, TAB_ABOUT, (LPARAM)&tab);
+  static const char *nav[] = {"Library", "Settings", "About"};
+  for (int i = 0; i < 3; i++) control(-1, "BUTTON", nav[i], BS_OWNERDRAW, 14, top + i * 52, SIDEBAR_WIDTH - 28, 44, ID_NAV + i);
 
-  control(TAB_PLAY, "STATIC", "Your games", 0, 16, top, 300, 20, 0);
-  control(TAB_PLAY, "LISTBOX", "", LBS_NOTIFY | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | WS_VSCROLL, 16, top + 22, 560, 64, ID_LIST);
-  SendMessageA(item(ID_LIST), LB_SETITEMHEIGHT, 0, 60);
-  control(TAB_PLAY, "BUTTON", "Play", BS_DEFPUSHBUTTON, 590, top + 22, 154, 64, ID_PLAY);
-  control(TAB_PLAY, "STATIC", "Add a game: pick your own disc image (ISO, RVZ, WBFS, WIA, CISO, GCZ), or drop it on this window.", 0, 16, top + 98, 728, 20, 0);
-  control(TAB_PLAY, "EDIT", "", WS_BORDER | ES_AUTOHSCROLL, 16, top + 122, 560, 24, ID_PATH);
-  control(TAB_PLAY, "BUTTON", "Browse...", 0, 590, top + 121, 154, 26, ID_BROWSE);
-  control(TAB_PLAY, "BUTTON", "Add this game", 0, 16, top + 156, 170, 30, ID_ADD);
-  control(TAB_PLAY, "STATIC", "", 0, 198, top + 162, 546, 20, ID_STATUS);
-  control(TAB_PLAY, PROGRESS_CLASSA, "", 0, 16, top + 194, 728, 18, ID_PROGRESS);
+  control(TAB_PLAY, "STATIC", "YOUR GAMES", 0, 16, top - 4, 300, 20, 0);
+  control(TAB_PLAY, "LISTBOX", "", LBS_NOTIFY | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | WS_VSCROLL, 16, top + 22, 540, 84, ID_LIST);
+  SendMessageA(item(ID_LIST), LB_SETITEMHEIGHT, 0, 80);
+  control(TAB_PLAY, "BUTTON", "PLAY", BS_OWNERDRAW, 570, top + 22, 174, 80, ID_PLAY);
+  control(TAB_PLAY, "STATIC", "ADD A GAME: pick your own disc image (ISO, RVZ, WBFS, WIA, CISO, GCZ), or drop it on this window.", 0, 16, top + 118, 728, 20, 0);
+  control(TAB_PLAY, "EDIT", "", WS_BORDER | ES_AUTOHSCROLL, 16, top + 144, 540, 26, ID_PATH);
+  control(TAB_PLAY, "BUTTON", "Browse...", BS_OWNERDRAW, 570, top + 142, 174, 30, ID_BROWSE);
+  control(TAB_PLAY, "BUTTON", "Add this game", BS_OWNERDRAW, 16, top + 182, 170, 32, ID_ADD);
+  control(TAB_PLAY, "BUTTON", "Add to Steam", BS_OWNERDRAW, 198, top + 182, 150, 32, ID_STEAM);
+  control(TAB_PLAY, "STATIC", "", 0, 362, top + 189, 382, 20, ID_STATUS);
+  control(TAB_PLAY, PROGRESS_CLASSA, "", PBS_SMOOTH, 16, top + 224, 728, 10, ID_PROGRESS);
   SendMessageA(item(ID_PROGRESS), PBM_SETRANGE, 0, MAKELPARAM(0, 100));
-  control(TAB_PLAY, "EDIT", "", WS_BORDER | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL, 16, top + 222, 728, 232, ID_LOG);
+  {
+    // Without the theme the bar takes our colours.
+    typedef HRESULT(WINAPI * SetTheme)(HWND, LPCWSTR, LPCWSTR);
+    HMODULE uxtheme = LoadLibraryA("uxtheme.dll");
+    SetTheme set_theme = uxtheme ? (SetTheme)GetProcAddress(uxtheme, "SetWindowTheme") : 0;
+    if (set_theme) set_theme(item(ID_PROGRESS), L"", L"");
+  }
+  SendMessageA(item(ID_PROGRESS), PBM_SETBARCOLOR, 0, COLOR_ACCENT);
+  SendMessageA(item(ID_PROGRESS), PBM_SETBKCOLOR, 0, COLOR_PANEL);
+  control(TAB_PLAY, "EDIT", "", WS_BORDER | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL, 16, top + 246, 728, 190, ID_LOG);
   SendMessageA(item(ID_LOG), EM_LIMITTEXT, 8 * 1024 * 1024, 0);
 
   const struct { const char *label; int id; const char *const *values; int count; const char *current; const char *hint; } rows[] = {
@@ -494,9 +500,9 @@ static void make_controls(void) {
   SendMessageA(item(ID_VOLUME), TBM_SETPOS, 1, settings.volume);
   snprintf(text, sizeof text, "%d", settings.volume);
   control(TAB_SETTINGS, "STATIC", text, 0, 556, y + 112, 60, 20, ID_VOLUME_TEXT);
-  control(TAB_SETTINGS, "BUTTON", "Edit the controls...", 0, 16, y + 190, 200, 30, ID_CONTROLS);
-  control(TAB_SETTINGS, "BUTTON", "Open the game folder", 0, 228, y + 190, 200, 30, ID_FOLDER);
-  control(TAB_SETTINGS, "BUTTON", "Save settings", 0, 16, y + 230, 200, 30, ID_SAVE);
+  control(TAB_SETTINGS, "BUTTON", "Edit the controls...", BS_OWNERDRAW, 16, y + 190, 200, 30, ID_CONTROLS);
+  control(TAB_SETTINGS, "BUTTON", "Open the game folder", BS_OWNERDRAW, 228, y + 190, 200, 30, ID_FOLDER);
+  control(TAB_SETTINGS, "BUTTON", "Save settings", BS_OWNERDRAW, 16, y + 230, 200, 30, ID_SAVE);
   control(TAB_SETTINGS, "STATIC", "", 0, 228, y + 236, 300, 20, ID_SAVED);
   control(TAB_SETTINGS, "STATIC", "A running game picks up volume, frame rate display and fullscreen at once; the rest next start.", 0, 16, y + 270, 728, 20, 0);
 
@@ -511,7 +517,6 @@ static void make_controls(void) {
           "backups in SaveBackups\\, and the messages from the last game run in logs\\last-run.log. "
           "If something goes wrong, that file is what to send along.",
           0, 16, top, 728, 300, ID_ABOUT_TEXT);
-  SendMessageA(tabs, TCM_SETCURSEL, start_tab, 0);
   show_tab(start_tab);
 }
 
@@ -535,13 +540,75 @@ static LRESULT CALLBACK window_proc(HWND handle, UINT message, WPARAM wparam, LP
     SetBkColor(dc, COLOR_PANEL);
     return (LRESULT)panel_brush;
   }
+  case WM_PAINT: {
+    PAINTSTRUCT paint;
+    HDC dc = BeginPaint(handle, &paint);
+    RECT client;
+    GetClientRect(handle, &client);
+    if (banner) {
+      BITMAP info;
+      GetObjectA(banner, sizeof info, &info);
+      HDC memory = CreateCompatibleDC(dc);
+      HGDIOBJ old = SelectObject(memory, banner);
+      SetStretchBltMode(dc, HALFTONE);
+      StretchBlt(dc, 0, 0, client.right, BANNER_HEIGHT, memory, 0, 0, info.bmWidth, info.bmHeight, SRCCOPY);
+      SelectObject(memory, old);
+      DeleteDC(memory);
+    }
+    HPEN line = CreatePen(PS_SOLID, 1, RGB(60, 54, 46));
+    HGDIOBJ old_pen = SelectObject(dc, line);
+    MoveToEx(dc, SIDEBAR_WIDTH, BANNER_HEIGHT + 14, 0);
+    LineTo(dc, SIDEBAR_WIDTH, client.bottom - 14);
+    SelectObject(dc, old_pen);
+    DeleteObject(line);
+    SetBkMode(dc, TRANSPARENT);
+    HGDIOBJ old_font = SelectObject(dc, small_font);
+    char text[64];
+    SetTextColor(dc, COLOR_ACCENT);
+    snprintf(text, sizeof text, "Version %s", APP_VERSION);
+    RECT version = {14, client.bottom - 58, SIDEBAR_WIDTH - 14, client.bottom - 38};
+    DrawTextA(dc, text, -1, &version, DT_LEFT | DT_SINGLELINE);
+    SetTextColor(dc, COLOR_DIM);
+    RECT developer = {14, client.bottom - 38, SIDEBAR_WIDTH - 14, client.bottom - 18};
+    DrawTextA(dc, "Developed by Zorba01", -1, &developer, DT_LEFT | DT_SINGLELINE);
+    SelectObject(dc, old_font);
+    EndPaint(handle, &paint);
+    return 0;
+  }
   case WM_MEASUREITEM: {
     MEASUREITEMSTRUCT *measure = (MEASUREITEMSTRUCT *)lparam;
-    measure->itemHeight = 60;
+    measure->itemHeight = 80;
     return TRUE;
   }
   case WM_DRAWITEM: {
     DRAWITEMSTRUCT *draw = (DRAWITEMSTRUCT *)lparam;
+    if (draw->CtlType == ODT_BUTTON) {
+      int id = (int)draw->CtlID, nav = id >= ID_NAV_PLAY && id <= ID_NAV_ABOUT;
+      int primary = id == ID_PLAY || id == ID_ADD || id == ID_SAVE;
+      int active = nav && id - ID_NAV_PLAY == current_tab, pressed = draw->itemState & ODS_SELECTED, off = draw->itemState & ODS_DISABLED;
+      COLORREF fill = primary ? (off ? RGB(90, 80, 50) : pressed ? RGB(200, 154, 44) : COLOR_ACCENT) : active ? RGB(58, 48, 30) : pressed ? RGB(52, 48, 60) : COLOR_PANEL;
+      COLORREF edge = active ? COLOR_ACCENT : primary ? fill : RGB(64, 58, 52);
+      RECT box = draw->rcItem;
+      FillRect(draw->hDC, &box, dark_brush);
+      HBRUSH brush = CreateSolidBrush(fill);
+      HPEN pen = CreatePen(PS_SOLID, active ? 2 : 1, edge);
+      HGDIOBJ old_brush = SelectObject(draw->hDC, brush), old_pen = SelectObject(draw->hDC, pen);
+      RoundRect(draw->hDC, box.left, box.top, box.right - 1, box.bottom - 1, 12, 12);
+      SelectObject(draw->hDC, old_brush);
+      SelectObject(draw->hDC, old_pen);
+      DeleteObject(brush);
+      DeleteObject(pen);
+      char label[64];
+      GetWindowTextA(draw->hwndItem, label, sizeof label);
+      SetBkMode(draw->hDC, TRANSPARENT);
+      SetTextColor(draw->hDC, primary ? RGB(26, 20, 8) : active ? COLOR_ACCENT : COLOR_TEXT);
+      HGDIOBJ old_font = SelectObject(draw->hDC, id == ID_PLAY ? big_font : font);
+      RECT text = box;
+      if (nav) text.left += 18;
+      DrawTextA(draw->hDC, label, -1, &text, (nav ? DT_LEFT : DT_CENTER) | DT_VCENTER | DT_SINGLELINE);
+      SelectObject(draw->hDC, old_font);
+      return TRUE;
+    }
     if (draw->CtlID != ID_LIST || (int)draw->itemID < 0) return TRUE;
     char name[MAX_PATH];
     SendMessageA(draw->hwndItem, LB_GETTEXT, draw->itemID, (LPARAM)name);
@@ -551,29 +618,48 @@ static LRESULT CALLBACK window_proc(HWND handle, UINT message, WPARAM wparam, LP
     FillRect(draw->hDC, &card, dark_brush);
     InflateRect(&card, -2, -3);
     int selected = draw->itemState & ODS_SELECTED;
-    HBRUSH fill = CreateSolidBrush(selected ? RGB(58, 48, 92) : COLOR_PANEL);
-    HPEN edge = CreatePen(PS_SOLID, selected ? 2 : 1, selected ? COLOR_ACCENT : RGB(60, 60, 78));
+    HBRUSH fill = CreateSolidBrush(selected ? RGB(58, 48, 30) : COLOR_PANEL);
+    HPEN edge = CreatePen(PS_SOLID, selected ? 2 : 1, selected ? COLOR_ACCENT : RGB(64, 58, 52));
     HGDIOBJ old_brush = SelectObject(draw->hDC, fill), old_pen = SelectObject(draw->hDC, edge);
     RoundRect(draw->hDC, card.left, card.top, card.right, card.bottom, 12, 12);
     SelectObject(draw->hDC, old_brush);
     SelectObject(draw->hDC, old_pen);
     DeleteObject(fill);
     DeleteObject(edge);
+    // A cover tile in the artwork's gold, then the game's name.
+    RECT tile = {card.left + 10, card.top + 10, card.left + 10 + 44, card.bottom - 10};
+    HBRUSH gold = CreateSolidBrush(COLOR_ACCENT);
+    FillRect(draw->hDC, &tile, gold);
+    DeleteObject(gold);
     SetBkMode(draw->hDC, TRANSPARENT);
+    SetTextColor(draw->hDC, RGB(26, 20, 8));
     HGDIOBJ old_font = SelectObject(draw->hDC, big_font);
+    DrawTextA(draw->hDC, "RG", -1, &tile, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
     SetTextColor(draw->hDC, COLOR_TEXT);
-    RECT line = {card.left + 16, card.top + 4, card.right - 16, card.top + 34};
+    RECT line = {tile.right + 14, card.top + 10, card.right - 12, card.top + 42};
     DrawTextA(draw->hDC, name, -1, &line, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
     SelectObject(draw->hDC, font);
     SetTextColor(draw->hDC, COLOR_DIM);
-    RECT sub = {card.left + 16, card.top + 32, card.right - 16, card.bottom - 2};
-    DrawTextA(draw->hDC, "Installed and ready. Double-click or press Play.", -1, &sub, DT_LEFT | DT_SINGLELINE);
+    RECT sub = {tile.right + 14, card.top + 42, card.right - 12, card.bottom - 6};
+    DrawTextA(draw->hDC, "Installed and ready. Press Play.", -1, &sub, DT_LEFT | DT_SINGLELINE);
     SelectObject(draw->hDC, old_font);
     return TRUE;
   }
   case WM_COMMAND: {
     int id = LOWORD(wparam), code = HIWORD(wparam);
-    if (id == ID_PLAY) play();
+    if (id >= ID_NAV_PLAY && id <= ID_NAV_ABOUT) show_tab(id - ID_NAV_PLAY);
+    else if (id == ID_STEAM) {
+      char exe[MAX_PATH], game[MAX_PATH] = "", name[128], message[400];
+      int at = (int)SendMessageA(item(ID_LIST), LB_GETCURSEL, 0, 0);
+      GetModuleFileNameA(0, exe, sizeof exe);
+      if (at >= 0) {
+        SendMessageA(item(ID_LIST), LB_GETTEXT, at, (LPARAM)name);
+        snprintf(game, sizeof game, "%s\\games\\%s.wrd", folder, name);
+      }
+      int result = steam_add_shortcut(folder, exe, game, message, sizeof message);
+      MessageBoxA(window, message, APP_NAME, MB_OK | (result ? MB_ICONINFORMATION : MB_ICONWARNING));
+    }
+    else if (id == ID_PLAY) play();
     else if (id == ID_LIST && code == LBN_DBLCLK) play();
     else if (id == ID_BROWSE) browse();
     else if (id == ID_ADD) begin_install();
@@ -591,16 +677,10 @@ static LRESULT CALLBACK window_proc(HWND handle, UINT message, WPARAM wparam, LP
     SetWindowTextA(item(ID_VOLUME_TEXT), text);
     return 0;
   }
-  case WM_NOTIFY:
-    if (((NMHDR *)lparam)->idFrom == ID_TABS && ((NMHDR *)lparam)->code == TCN_SELCHANGE) {
-      show_tab((int)SendMessageA(tabs, TCM_GETCURSEL, 0, 0));
-    }
-    return 0;
   case WM_DROPFILES: {
     char dropped[MAX_PATH];
     if (DragQueryFileA((HDROP)wparam, 0, dropped, sizeof dropped)) {
       SetWindowTextA(item(ID_PATH), dropped);
-      SendMessageA(tabs, TCM_SETCURSEL, TAB_PLAY, 0);
       show_tab(TAB_PLAY);
     }
     DragFinish((HDROP)wparam);
@@ -663,6 +743,8 @@ int launcher_run(int settings_only) {
   InitCommonControlsEx(&controls);
   font = CreateFontA(-15, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Segoe UI");
   big_font = CreateFontA(-26, 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Segoe UI");
+  small_font = CreateFontA(-13, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Segoe UI");
+  banner = LoadBitmapA(GetModuleHandleA(0), MAKEINTRESOURCEA(2));
   WNDCLASSA class_info = {0};
   class_info.lpfnWndProc = window_proc;
   class_info.hInstance = GetModuleHandleA(0);
@@ -673,7 +755,7 @@ int launcher_run(int settings_only) {
   class_info.hbrBackground = dark_brush;
   class_info.lpszClassName = "RabbitsGoneLauncher";
   RegisterClassA(&class_info);
-  RECT size = {0, 0, 760, 580};
+  RECT size = {0, 0, 960, 720};
   AdjustWindowRect(&size, WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX, FALSE);
   char title[64];
   snprintf(title, sizeof title, APP_NAME " %s", APP_VERSION);
