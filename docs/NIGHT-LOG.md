@@ -90,3 +90,6 @@ Renderer optimizations are not the cause of the wrong level picture (same scene 
 
 ## 14:50
 Named the guest stack: __start -> main -> ViD::OneFrame (call at 80093100 is ViD::Render, 800a4960). So the thread sampled in the stuck scene is simply in the per-frame render step; the main loop runs normally. Next: dump the ViD mode/state fields each frame in ours and Dolphin (Memory view at the ViD object, r13-25900 = 806d9144) and diff.
+
+## 14:55
+806d9144 points to 8052e590, which is a table of function pointers (loader/ViD callbacks), not state data. State fields must be found through the callers instead: next trace the writers of the level-mode value read by ViD::OneFrame (800 92bcc) rather than dumping this table.
