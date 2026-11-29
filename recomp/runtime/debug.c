@@ -153,6 +153,22 @@ void debug_trace_call(unsigned address) {
     fprintf(stderr, "\n");
     return;
   }
+  if (address == 0xc00fedbcu && getenv("WII_RECOMP_TRACE_RUNS")) {  // The module's script-hash switch: each distinct hash once.
+    static uint32_t hs[4096];
+    static int nh;
+    for (int k = 0; k < nh; k++) if (hs[k] == cpu.r[3]) return;
+    if (nh < 4096) hs[nh++] = cpu.r[3];
+    fprintf(stderr, "hash %08x lr %08x at %.2f\n", cpu.r[3], cpu.lr, (double)time_base() / 60750.0);
+    return;
+  }
+  if (address == 0xc0104524u) {  // A script hash the module's switch does not know.
+    static unsigned ms[2048];
+    static int nm;
+    for (int k = 0; k < nm; k++) if (ms[k] == cpu.r[3]) return;
+    if (nm < 2048) ms[nm++] = cpu.r[3];
+    fprintf(stderr, "hashmiss %08x lr %08x\n", cpu.r[3], cpu.lr);
+    return;
+  }
   static long seen, from = -1;
   if (from < 0) from = getenv("WII_RECOMP_TRACE_FROM") ? atol(getenv("WII_RECOMP_TRACE_FROM")) : 0;
   // WII_RECOMP_TRACE_TALLY=1: no per-call lines, a count of each traced function every ten seconds.
