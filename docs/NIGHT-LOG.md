@@ -102,3 +102,6 @@ SCR_ComUpdate only handles script link ids (SCR_ComLinkIDIsValid, memset, free):
 
 ## 15:25
 Traced all WOR_/CAM_/MGM_/SAV_/MSSG_ *__FPUl script thunks for a full 340 s run (needs WII_RECOMP_CONTROL=wii too, else the fifo-breakpoint build holds at breakpoint 1 and prints nothing). Only SAV_UnvalidateEx_C (3 calls, ~every 25 s, saving) ran; no CAM/WOR/MGM/MSSG thunk ever fired, even though CAM_ViewMatrixSet_C and WOR_IsLoading_C do run. So script natives are reached through the _C functions directly, not the thunks. Next: trace the *_C natives (CAM_, WOR_, MSSG_, MGM_, GAM_) instead.
+
+## 15:45
+Traced the *_C natives of WOR/CAM/MGM/MSSG/GAM for a full run. Order of first calls: MGM_SetActive, WOR_LoadGroup (once, at start), MGM menu pages and properties (6 s), WOR_BackColorSet/MGM_PopPage/WOR_IsLoading/WOR_GetKey (12 s), then WOR_FlushList + CAM_ViewMatrixSet + CAM_ViewFocalSet once (37 s, the level start). After that NONE of these natives is called again: the level script runs past the camera set and then waits or loops on something else. Level data is loaded by that single group load, so the script after CAM_ViewFocalSet is where ours differs from Dolphin. Next: trace OBJ_/ACT_/EVE_/TIME_/SND_ natives after 37 s to see what the script polls (candidate: a wait on an animation/event/sound end).
