@@ -93,3 +93,6 @@ Named the guest stack: __start -> main -> ViD::OneFrame (call at 80093100 is ViD
 
 ## 14:55
 806d9144 points to 8052e590, which is a table of function pointers (loader/ViD callbacks), not state data. State fields must be found through the callers instead: next trace the writers of the level-mode value read by ViD::OneFrame (800 92bcc) rather than dumping this table.
+
+## 15:10
+ViD::OneFrame (f_80092e4c in part0012.c) per-frame stages: Reinit 800938c4, TIM_UpdateBeforeFrame, TXT::OneFrame, SLib::BeforeEngine, VID_MailManager::Tick, VID_ReplaySystem::Update, SCR_ComUpdate 80102070, ViD::CallCallback x2 (801 59fbc, 800973ec), SN::OneFrame, EVE::ApplyEffects, ViD::Render. Game flow is script driven (SCR_ComUpdate) plus VID_MailManager, so the missing level step is most likely a script command or mail that never fires. Next: trace SCR_ComUpdate's command dispatch and VID_MailManager mails around the pile art vs. the Earth scene.
