@@ -159,3 +159,6 @@ Read Zontex/wii-recomp ROADMAP.md. Items still open upstream that could plausibl
 
 ## 19:30 - Float differential test does not build on Windows
 The upstream CPU differential harness (test_recomp_differential.py) fails to compile on this machine (clang link step with interp.c/quantized.c), so exact-float checks have not been run. Next: make it build here (see the linker error) and run the ps_*/fres/frsqrte cases, then log SAV_* results.
+
+## 19:45 - Why the differential test fails
+On Windows it also lacks sys/mman.h (needs -Irecomp/runtime/win); past that, test/c/differential.c still defines its own 'Cpu cpu;' global, which clashes with the runtime's cpu macro (fixed host-state address in guest_memory.h). So the harness is out of date with the fixed-address memory window upstream, on every platform probably. Not worth repairing now; float checks go through targeted guest-code probes instead.
