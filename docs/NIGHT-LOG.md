@@ -196,3 +196,6 @@ With WII_RECOMP_FIRST_CALLS=1 the name-entry OK press (pointer 0.7 0.42, press a
 
 ## 22:00 - Driving by fixed sleeps is unreliable
 A fully manual drive over the pipe (language press at 60 s, then A+B hold) landed on the Ubisoft logo for ~25 s after the language pick, and the title only appeared at the end, so fixed sleeps miss the screens (the first frame alone takes ~37 s). Also learned: a run started with Start-Process dies when the launching shell command ends, so a whole drive must be one command. Next: make the drive wait on screen changes (poll shots or a log marker) instead of sleeping, and add a faster path through the intro, which also serves the fast-boot item.
+
+## 22:40 - The OK click was only aimed wrong
+The pointer y axis runs the other way from what I assumed: a larger y moves the hand DOWN the screen. The OK check icon sits at about pointer 0.7 0.55 (earlier tries at 0.40-0.45 hit the label above it). At 0.55 the click is accepted and the profile menu (SPILL / SLETT) appears. So the 'name-entry click' was a bad aim in my autostart, not a runtime bug (the user's own click bug may still differ). Other buttons: 'b' on the name screen is Back (to file select). Also the press command names are two/one/plus, not 2/1. Next: click SPILL (about pointer 0.38 -0.71) and follow the flow to the lab and level, counting script objects.
