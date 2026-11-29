@@ -124,6 +124,28 @@ void stage_add(int stage, uint64_t ticks) {
 void debug_trace_call(unsigned address) {
   static long seen, from = -1;
   if (from < 0) from = getenv("WII_RECOMP_TRACE_FROM") ? atol(getenv("WII_RECOMP_TRACE_FROM")) : 0;
+  // WII_RECOMP_TRACE_TALLY=1: no per-call lines, a count of each traced function every ten seconds.
+  static int tally = -1;
+  if (tally < 0) tally = getenv("WII_RECOMP_TRACE_TALLY") != NULL;
+  if (tally) {
+    static unsigned addrs[64];
+    static long counts[64];
+    static int n;
+    static uint64_t last;
+    int i = 0;
+    while (i < n && addrs[i] != address) i++;
+    if (i == n && n < 64) addrs[n++] = address;
+    if (i < 64) counts[i]++;
+    uint64_t now = time_base();
+    if (!last) last = now;
+    if (now - last > 607500000ull) {
+      last = now;
+      fprintf(stderr, "tally");
+      for (int j = 0; j < n; j++) fprintf(stderr, " %08x=%ld", addrs[j], counts[j]);
+      fprintf(stderr, "\n");
+    }
+    return;
+  }
   if (seen++ < from || seen > from + 4000) return;
   fprintf(stderr, "call %08x from %08x r3 %08x r4 %08x thread %08x at %.2f\n", address, cpu.lr, cpu.r[3], cpu.r[4], rd32(CURRENT_THREAD),
           (double)time_base() / 60750.0);
