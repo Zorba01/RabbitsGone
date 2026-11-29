@@ -128,7 +128,21 @@ static __attribute__((noinline)) void run_untranslated(uint32_t address) {
   interpret(address);
 }
 
+// WII_RECOMP_FIRST_CALLS=1 prints each function the first time it is entered through the
+// dispatcher, with the time: what the game starts doing at each stage, in one list.
+static void note_first_call(uint32_t address) {
+  static uint8_t *seen;
+  if (!seen) seen = calloc(CODE_WORDS, 1);
+  uint32_t word = (address - CODE_START) >> 2;
+  if (word >= CODE_WORDS || seen[word]) return;
+  seen[word] = 1;
+  fprintf(stderr, "first %08x from %08x at %.2f\n", address, cpu.lr, (double)time_base() / 60750.0);
+}
+
 void dispatch(uint32_t address) {
+  static int first_calls = -1;
+  if (first_calls < 0) first_calls = getenv("WII_RECOMP_FIRST_CALLS") != NULL;
+  if (first_calls) note_first_call(address);
   uint32_t word = (address - CODE_START) >> 2;
   if (word < CODE_WORDS && code_slots[word]) {
     if (!slot_module[word] || modules_still_bound(slot_module[word] - 1)) {
