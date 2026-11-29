@@ -123,3 +123,6 @@ CAM_ViewMatrixSet_C/ViewFocalSet_C are NOT called once: with the 4000-line cap l
 
 ## 18:20
 The per-frame camera caller at 80aeb47c is not in the main-DOL translation (no f_80aeb... in cold/part*.c): it belongs to the run-time loaded module translated into generated/m0_*.c (modules.c links it; kinds of relocation are in modules.h). The pointer it passes to CAM_ViewMatrixSet_C (80e5d440) holds a table of 0x30-byte records, not an object, so a wrong module relocation or import (a data address resolved to the wrong symbol or section) is a strong candidate for the wrong level picture. Next: dump the module's relocation list for the camera function (offsets near the call) and check each against the module's section table; compare the resolved value with what Dolphin's loader gives (look up the REL import/relocation tables in the file).
+
+## 16:50
+Ran with WII_RECOMP_NO_MODULES=all (module code interpreted instead of translated; the only module is Ai2CppWiiFinal, 19915 native functions). The game then cycles name screen -> title screen at a very different pace (frame 115200 by 569 s), so the autostart script no longer lines up with it and the run reaches no level. Inconclusive as a translation-vs-guest test; a fair test needs a pipe-driven walk to the level, not the timed autostart. Dolphin comparison of guest state still to do.
