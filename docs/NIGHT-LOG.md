@@ -99,3 +99,6 @@ ViD::OneFrame (f_80092e4c in part0012.c) per-frame stages: Reinit 800938c4, TIM_
 
 ## 15:30
 SCR_ComUpdate only handles script link ids (SCR_ComLinkIDIsValid, memset, free): it is housekeeping, not the flow driver. The game logic is an in-game script VM: script-callable natives have the signature name__FPUl (args in a ulong array) with _C variants doing the work (e.g. CAM_ViewMatrixSet_C, WOR_IsLoading_C). Plan: trace the call order of the WOR_/CAM_/GAM_ natives between the pile art and the Earth scene (via WII_RECOMP_EMIT_TRACE on the *__FPUl thunks) to see which native the script reaches last in ours versus Dolphin.
+
+## 15:25
+Traced all WOR_/CAM_/MGM_/SAV_/MSSG_ *__FPUl script thunks for a full 340 s run (needs WII_RECOMP_CONTROL=wii too, else the fifo-breakpoint build holds at breakpoint 1 and prints nothing). Only SAV_UnvalidateEx_C (3 calls, ~every 25 s, saving) ran; no CAM/WOR/MGM/MSSG thunk ever fired, even though CAM_ViewMatrixSet_C and WOR_IsLoading_C do run. So script natives are reached through the _C functions directly, not the thunks. Next: trace the *_C natives (CAM_, WOR_, MSSG_, MGM_, GAM_) instead.
