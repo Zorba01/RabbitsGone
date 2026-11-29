@@ -38,9 +38,9 @@
 #define AI_DMA_32KHZ 0x40u  // AIDFR: clear means 48 kHz.
 
 #define RING_SAMPLES 16384u  // A power of two, so positions can wrap freely.
-#define START_TARGET_SAMPLES 2400u  // 75 ms: what the ring holds to ride out a slow step.
-#define TARGET_STEP_SAMPLES 800u  // Each time the ring runs dry, the target rises by 25 ms...
-#define MAX_TARGET_SAMPLES 6400u  // ...up to 200 ms, to stay close to the picture.
+#define START_TARGET_SAMPLES 4800u  // 150 ms: what the ring holds to ride out a slow step.
+#define TARGET_STEP_SAMPLES 1600u  // Each time the ring runs dry, the target rises by 50 ms...
+#define MAX_TARGET_SAMPLES 12800u  // ...up to 400 ms: cutscene loads stall the game for half a second.
 #define DRIFT_MARGIN 480u  // Past this distance from the target, nudge the position.
 
 #define WAVE_HEADER_BYTES 44
