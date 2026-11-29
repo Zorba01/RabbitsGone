@@ -40,8 +40,8 @@ static int is_guest(uint32_t address) { return (address >= 0x80000000u && addres
 void debug_threads_to(FILE *out) {
   uint32_t thread = rd32(ACTIVE_THREADS);
   if (out == stderr) gx_stream_report();
-  fprintf(out, "interrupts: cause %08x mask %08x msr %08x os masks %08x %08x pe status %04x\n", hw_read(0xcc003000u, 4),
-          hw_read(0xcc003004u, 4), cpu.msr, rd32(0x800000c4), rd32(0x800000c8), hw_read(0xcc00100au, 2));
+  fprintf(out, "interrupts: cause %08x mask %08x msr %08x decrementer %d os masks %08x %08x pe status %04x\n", hw_read(0xcc003000u, 4),
+          hw_read(0xcc003004u, 4), cpu.msr, (int)decrementer_get(), rd32(0x800000c4), rd32(0x800000c8), hw_read(0xcc00100au, 2));
   for (int n = 0; n < MAX_THREADS && is_guest(thread); n++) {
     // The thread running now has its registers in the processor, not in its context.
     int running = thread == rd32(CURRENT_THREAD);
@@ -52,7 +52,7 @@ void debug_threads_to(FILE *out) {
       fprintf(out, " %08x", rd32(stack + 4));
       stack = rd32(stack);
     }
-    fprintf(out, "\n");
+    fprintf(out, " waits on queue %08x\n", rd32(thread + 0x2dc));
     thread = rd32(thread + THREAD_NEXT_ACTIVE);
   }
   if (cpu.lr) fprintf(out, "processor now: lr %08x r1 %08x r3 %08x\n", cpu.lr, cpu.r[1], cpu.r[3]);

@@ -30,3 +30,6 @@ A brand-new profile (no old save) follows the same path: lab, office, night cuts
 
 ## Space scene thread dump
 In the frozen scene the main thread (805aa198) is always running guest code (about 19.5 ms of each 24 ms frame, pc in different functions each sample, all under 800a4a54 -> 80093100). The three other threads (806d6e00, 805a6db0, 805a63a0) are all waiting (state 4) and never wake. So the game is not blocked: the main loop runs but the world does not advance, and the helper/loader threads sleep. Next: find which message queue or semaphore those threads wait on.
+
+## Waiting threads and timer
+The loader thread (806d6e00) sleeps on semaphore 80613148, which a periodic OS alarm (handler 804251b4) signals; thread 805a63a0 sleeps on 805a66bc. The thread dump now prints each thread's wait queue and the decrementer. The decrementer keeps firing (values stay negative and change), so the timer works. The main thread never queues the level load (no RGH.BF reads), so the cause is in the guest's own state, not a missing interrupt. Next: trace writes to semaphore/queue 805a66bc and the function around 800a4a54.
