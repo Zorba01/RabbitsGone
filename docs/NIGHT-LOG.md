@@ -41,3 +41,5 @@ Peeking the two worker alarms showed their fire times moving on (they re-arm abo
 nodtool verify of the user's RVZ matches Redump (CRC32 7eacb590, SHA-1 d5ad34b7...) for Rabbids Go Home (Europe) (Rev 1). The image is intact, so a damaged or incomplete disc is not the cause.
 
 - Disc reads: no zero-filled reads outside files; ~1850 reads per run, nearly all sound-stream after pile art. Level data is never requested, so the game picks the space scene by its own state, not by missing data. READ_DIR -101 at boot is a file-vs-folder probe (by design). Still open.
+
+- Bink: the 2526-frame cutscene video (office, night, cart) is read to its end and plays correctly (t=215-326 s). Level data (RGH.BF) is all loaded before it. After the video the game shows the cart HUD (0 M) with no 'Hold A' splash, in a world that barely moves (A held 60 s shifts it a few pixels). View matrices are valid rotations (camera tilted ~69 deg), no NaNs in 9400 draws/frame. Not a hang and not missing data; suspect level start state (missing splash/start trigger) or physics/camera. Added position-matrix to GX frame dump.

@@ -49,6 +49,12 @@ static void dump_draw(const TevKey *tev, unsigned maps, int format, int primitiv
   // Which matrices the position and the coordinates go through: the command unit's two
   // registers, and the transform unit's own copies of them, which should say the same.
   fprintf(dump_file, "  matrix indices %08x %08x, transform unit's %08x %08x\n", gx.cp[0x30], gx.cp[0x40], gx.xf[0x1018], gx.xf[0x1019]);
+  {
+    float m[12];
+    memcpy(m, &gx.xf[(gx.cp[0x30] & 63) * 4], sizeof m);
+    fprintf(dump_file, "  position matrix %.3f %.3f %.3f %.3f | %.3f %.3f %.3f %.3f | %.3f %.3f %.3f %.3f\n", m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9],
+            m[10], m[11]);
+  }
   // Where it lands: the viewport's scale and offset, the projection (its kind last), the
   // scissor, and the constant alpha and colour registers a fade is often done with.
   float view[6], projection[6];
