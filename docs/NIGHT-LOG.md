@@ -96,3 +96,6 @@ Named the guest stack: __start -> main -> ViD::OneFrame (call at 80093100 is ViD
 
 ## 15:10
 ViD::OneFrame (f_80092e4c in part0012.c) per-frame stages: Reinit 800938c4, TIM_UpdateBeforeFrame, TXT::OneFrame, SLib::BeforeEngine, VID_MailManager::Tick, VID_ReplaySystem::Update, SCR_ComUpdate 80102070, ViD::CallCallback x2 (801 59fbc, 800973ec), SN::OneFrame, EVE::ApplyEffects, ViD::Render. Game flow is script driven (SCR_ComUpdate) plus VID_MailManager, so the missing level step is most likely a script command or mail that never fires. Next: trace SCR_ComUpdate's command dispatch and VID_MailManager mails around the pile art vs. the Earth scene.
+
+## 15:30
+SCR_ComUpdate only handles script link ids (SCR_ComLinkIDIsValid, memset, free): it is housekeeping, not the flow driver. The game logic is an in-game script VM: script-callable natives have the signature name__FPUl (args in a ulong array) with _C variants doing the work (e.g. CAM_ViewMatrixSet_C, WOR_IsLoading_C). Plan: trace the call order of the WOR_/CAM_/GAM_ natives between the pile art and the Earth scene (via WII_RECOMP_EMIT_TRACE on the *__FPUl thunks) to see which native the script reaches last in ours versus Dolphin.
