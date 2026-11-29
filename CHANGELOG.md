@@ -2,6 +2,11 @@
 
 Every release is listed here, newest first. The version number is in `VERSION`.
 
+## 0.3.2
+
+- Audio: a larger adaptive buffer stops the short sound dropouts.
+- Debug builds can list the game's script objects (WII_RECOMP_EMIT_TRACE=80116004).
+
 ## 0.3.1
 
 - Mouse fix: a connected gamepad (including Steam's virtual pad) no longer overrides the mouse pointer every frame.
