@@ -149,6 +149,12 @@ void debug_trace_call(unsigned address) {
   if (seen++ < from || seen > from + 4000) return;
   fprintf(stderr, "call %08x from %08x r3 %08x r4 %08x thread %08x at %.2f\n", address, cpu.lr, cpu.r[3], cpu.r[4], rd32(CURRENT_THREAD),
           (double)time_base() / 60750.0);
+  if (address == 0x801213d0u) {  // The matrix a script hands to the camera.
+    uint32_t m = rd32(cpu.r[4]);
+    fprintf(stderr, "  matrix at %08x:", m);
+    for (int k = 0; k < 12; k++) fprintf(stderr, " %08x", rd32(m + k * 4));
+    fprintf(stderr, "\n");
+  }
 }
 
 // With the frame log on, the time since the last picture reached the window: what the
