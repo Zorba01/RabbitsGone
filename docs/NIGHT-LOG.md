@@ -24,3 +24,6 @@ The sound ring runs dry for 0.3 to 8 seconds now and then. When it happens the g
 interrupt: once with interrupts switched off in the guest, once with them on while the main thread was busy.
 The runtime now prints the state and a thread list when this happens (`audio: the game left the interrupt unanswered`).
 It is not a ring size problem: a larger ring only delays the silence.
+
+## Fresh-profile test
+A brand-new profile (no old save) follows the same path: lab, office, night cutscenes, pile art, then the same frozen space scene (0 M). The old save is NOT the cause. Name entry works via pipe pointer+hold a (OK at 0.60 0.60). WII_RECOMP_AUTOSTART=2 stops the script at the name screen for such tests.

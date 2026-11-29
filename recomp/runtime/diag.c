@@ -223,6 +223,7 @@ static void *autostart(void *unused) {
   step(86, "pointer -0.2 -0.02", "press a");
   step(90, "pointer 0.7 0.42", "hold a");
   step(91, "release a", 0);
+  if (getenv("WII_RECOMP_AUTOSTART")[0] == '2') return 0;
   for (int t = 97; t < 160; t += 6) {
     int n = (t - 97) / 6 % 4;
     const char *spots[4] = {"pointer 0.29 -0.70", "pointer 0.72 0.40", "pointer 0.29 -0.70", "pointer 0.68 0.38"};
