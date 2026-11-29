@@ -209,3 +209,6 @@ Once past it the live script-object count is 332 (296 of class 0xf, 19 of 0x3, 1
 
 ## Script rule scan and Dolphin comparison blocker
 The script-object rule scan (rules at object+220, 24 bytes each) gave the same result for our build and Dolphin at the shake check: 5 objects with one waiting rule, the rest without rules. So it does not tell them apart. Dolphin's usage-data dialog blocked the clicks in several 900 s runs, and the config edit did not dismiss it. Level 1 is still not fixed.
+
+## Dolphin drive: dialog gone, mouse-pointer driving too coarse
+Dolphin's usage-data dialog is gone now (config was fine; it only needed one run to write the ID). A+B is the right mouse button on top of left, and it passes the title. But the name screen via mouse pointer is unreliable: letters land on the wrong keys and OK stays grey with an empty name, so no run reached the alley in 900 s. Next: give Dolphin a pre-made save (copy a profile into its NAND) or feed it Wii Remote input through its own pipe input instead of the mouse.
