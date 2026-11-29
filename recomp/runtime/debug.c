@@ -135,6 +135,16 @@ void debug_trace_call(unsigned address) {
       uint32_t rt = rd32(cpu.r[3] + 200); fprintf(stderr, "  name24 [%s] q %08x rules %08x flags", n3, q, rt); for (int k = 0; k < 6 && rt > 0x80000000u && rt < 0x84000000u; k++) fprintf(stderr, " %08x", rd32(rt + k * 4)); fprintf(stderr, "\n"); }
     return;
   }
+  if (address == 0x80115d34u && getenv("WII_RECOMP_TRACE_RUNS")) {  // SCR_u32_Run: each distinct (function, rule) once, with its first words.
+    static uint32_t seenf[1024], seenr[1024];
+    static int nseen;
+    for (int k = 0; k < nseen; k++) if (seenf[k] == cpu.r[3] && seenr[k] == cpu.r[5]) return;
+    if (nseen < 1024) { seenf[nseen] = cpu.r[3]; seenr[nseen++] = cpu.r[5]; }
+    fprintf(stderr, "run func %08x proc %08x rule %08x ruleflags %08x lr %08x words", cpu.r[3], cpu.r[4], cpu.r[5], cpu.r[5] ? rd32(cpu.r[5]) : 0, cpu.lr);
+    for (int k = 0; k < 8 && cpu.r[3] > 0x80000000u; k++) fprintf(stderr, " %08x", rd32(cpu.r[3] + k * 4));
+    fprintf(stderr, "\n");
+    return;
+  }
   static long seen, from = -1;
   if (from < 0) from = getenv("WII_RECOMP_TRACE_FROM") ? atol(getenv("WII_RECOMP_TRACE_FROM")) : 0;
   // WII_RECOMP_TRACE_TALLY=1: no per-call lines, a count of each traced function every ten seconds.
