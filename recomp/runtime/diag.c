@@ -243,7 +243,8 @@ static void *autostart(void *unused) {
     step(t + 1, "nunchuk accel 0 0 1", 0);
   }
   if (getenv("WII_RECOMP_AUTOSTART")[0] == '3') return 0;  // Leaves the cutscenes alone.
-  for (int t = 192; t < 240; t += 30) {
+  int every = getenv("WII_RECOMP_AUTOSTART")[0] == '4' ? 8 : 30;  // 4: A throughout, as a person would.
+  for (int t = 192; t < (every == 8 ? 450 : 240); t += every) {
     step(t, "hold a", 0);
     step(t + 1, "release a", 0);
   }

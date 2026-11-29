@@ -63,3 +63,6 @@ Sixth note: Dolphin is not installed locally (searched C:, D:, F:). A reference 
 
 ## Dolphin reference (found at Documents\Emulatori\dolphin-2609b-x64)
 Ran the RVZ in Dolphin with a separate user dir (rabbids-tmp\dolphin-user) and scripted mouse input (left click = A, middle click = shake). Dolphin with a fresh profile reaches the alley with the 0 M HUD: lab (shake + A) -> moon -> cart/rabbits cutscene -> line-art pile -> rabbit band at the cart (3D) -> dim alley. Dolphin showed no file/name screens on the way (no save). Ours goes from the pile art to an Earth/space scene with no level load. Contact sheet: rabbids-tmp\dlsheet.png (not committed). Next: read the game state in Dolphin's debugger and compare with ours at the pile-art end.
+
+## Autostart mode 4 (A every 8 s throughout)
+Added WII_RECOMP_AUTOSTART=4. Result: our run shows the same cutscenes as Dolphin up to and including the 3D rabbit band at the cart, then the Earth-like scene with 0 M where Dolphin shows the dim alley. So the cutscene chain is not the break; the level itself (cart physics or camera) starts wrong right after the band cutscene. Next: dump the cart/camera objects per frame at level start.
