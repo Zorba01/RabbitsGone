@@ -184,3 +184,6 @@ Driving ours with autostart 4 plus shake/roll/A over the pipe from 200 s ends at
 
 ## 20:10 - Live script-object count in ours
 Scanned our process guest window (base 0x100000000000) at 120/200/260/320 s: always 12 live script objects (7x0xf, 4x0x3, 1x0x4f), unchanged. Dolphin has 25 at the lab tutorial and 335 in the cart cutscene. The 86 seen earlier were created and freed over time. So ours never builds the lab/level object set at all; the missing step is upstream of the level (the lab/tutorial stage that Dolphin enters after the shake check). Next: capture ours step by step against Dolphin's screens from the language screen on (our autostart 4 skipped the shake check/lab). Tool: rabbids-tmp\oscan.py (scratch).
+
+## 20:30 - Our flow screen by screen
+On a fresh profile ours shows the Nunchuk card, then the title asking for A+B together; A alone (autostart 4) never leaves it. Holding A and B over the pipe reaches the file-select screen (3 'Nytt spill' slots, Norwegian text). Dolphin's run differs in that it shows the Nunchuk shake check then the lab. Next: from file select, pick slot 1, enter a name, then follow every screen with shots and the oscan.py object count to see where ours stops building scripts compared with Dolphin (25 objects in the lab).
