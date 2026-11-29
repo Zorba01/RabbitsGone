@@ -33,3 +33,6 @@ In the frozen scene the main thread (805aa198) is always running guest code (abo
 
 ## Waiting threads and timer
 The loader thread (806d6e00) sleeps on semaphore 80613148, which a periodic OS alarm (handler 804251b4) signals; thread 805a63a0 sleeps on 805a66bc. The thread dump now prints each thread's wait queue and the decrementer. The decrementer keeps firing (values stay negative and change), so the timer works. The main thread never queues the level load (no RGH.BF reads), so the cause is in the guest's own state, not a missing interrupt. Next: trace writes to semaphore/queue 805a66bc and the function around 800a4a54.
+
+## The space scene is live, not hung
+Peeking the two worker alarms showed their fire times moving on (they re-arm about every 0.1 s), so the sleeping threads are woken normally. In the space scene the aim crosshair follows the pointer, and pressing 2/B/Z/C opens a look-around/photo screen with a Back button, so input and game logic work. What does not move is the world (stars, Earth, 0 M counter), whatever A, B, stick or roll do. So the open question is why the game starts this scene instead of the cart cutscene and street, not a blocked thread. Next: compare the guest's chapter/level id (what the game loads after the pile art) with the reference.
