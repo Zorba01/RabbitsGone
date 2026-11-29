@@ -66,3 +66,6 @@ Ran the RVZ in Dolphin with a separate user dir (rabbids-tmp\dolphin-user) and s
 
 ## Autostart mode 4 (A every 8 s throughout)
 Added WII_RECOMP_AUTOSTART=4. Result: our run shows the same cutscenes as Dolphin up to and including the 3D rabbit band at the cart, then the Earth-like scene with 0 M where Dolphin shows the dim alley. So the cutscene chain is not the break; the level itself (cart physics or camera) starts wrong right after the band cutscene. Next: dump the cart/camera objects per frame at level start.
+
+## Dolphin dense-capture attempt
+A second Dolphin run stopped at the title screen (Press A and B together): the first run had created a profile in rabbids-tmp\dolphin-user, so the flow now includes the title and file screens and my click script (made for the first run) did not get through. Delete rabbids-tmp\dolphin-user\Wii to get the profile-less flow back, or extend the script (A+B at the title). Idea for the break at level start: ours shows an Earth-like scene with 0 M; check with a dense capture whether Dolphin briefly shows the same scene (a fall/intro) before the alley.
