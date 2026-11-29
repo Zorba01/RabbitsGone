@@ -168,3 +168,6 @@ Wiicompiled translator README: nothing new (recursive discovery, function-map se
 
 ## 18:55 - More references (NWiiRecomp, DolRecomp, Doll Recomp)
 Not used. NWiiRecomp was judged older/unrelated earlier; DolRecomp is CPU-only (no runtime, so no SAV/NAND/SYSCONF/IOS to compare); Doll Recomp is a companion for video/audio/IO with nothing specific to our silent level script. No code copied. The latest run log shows only speaker gaps, no NAND/SAV gaps, so the lead stays with SAV_* return values and the language read.
+
+## 19:00 - BootUpFlow runs to the end; reference tools
+Traced RVL_BootUpFlow: Init once, then Step 5 times within ~120 ms from SAV_b_InitSystem (8005f234), with bCheckWorstErrors called 3 times, and then nothing. bIsFirstBoot is read later from module code (80a3403c). So the first-boot save flow finishes at once and does not stall on NAND. Refs checked: Eggscantfly/Rabbids-Go-Home-WiiConverted exists but converts the Wii data to the PC port exe (no licence, nothing to reuse); decomp-toolkit exists. Not used: no Ghidra/RenderDoc needed yet. Next: Dolphin FifoPlayer comparison needs a .dff recorded in Dolphin.
