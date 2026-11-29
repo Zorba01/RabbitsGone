@@ -58,3 +58,5 @@ nodtool verify of the user's RVZ matches Redump (CRC32 7eacb590, SHA-1 d5ad34b7.
 Built with WII_RECOMP_EMIT_TRACE on WOR_Load*/Preload*/Flush and K3D_Bink*. In the first 200 s (to the lab) only WOR_IsLoading ran (1160 calls); no WOR_LoadList/Group or Bink call. Next: trace past the cutscene (needs TRACE_FROM beyond the 4000-call cap).
 
 Second trace run: the rebuild kept the old trace list (WOR_IsLoading still traced, 4000-call cap filled by it), so the cutscene-to-level window was not captured. Callers 809e6c58/809e6e18 poll WOR_IsLoading every frame in the stuck scene. Next: force a full regenerate of the traced functions.
+
+Sixth note: Dolphin is not installed locally (searched C:, D:, F:). A reference run needs a portable download and a manual or scripted run to level 1; not done yet. Bypass test (force the next level state) still open; needs the level/cart game-mode object, found via the traced WOR_IsLoading callers 809e6c58/809e6e18.
