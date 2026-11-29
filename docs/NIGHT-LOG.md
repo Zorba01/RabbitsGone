@@ -181,3 +181,6 @@ Script objects (vtable 8052dd38) in Dolphin: 25 at the lab tutorial, 335 once th
 
 ## 19:50 - Our run with shake gestures
 Driving ours with autostart 4 plus shake/roll/A over the pipe from 200 s ends at the name-entry keyboard (the A presses had typed a letter), so the flow differs from Dolphin's (language screen, Nunchuk shake check, lab tutorial that needs shake/roll). Next: script the same step order in ours (language, shake check, lab shake/roll, A) and scan for the 250 extra script objects via a ReadProcessMemory scan of our guest window (base 0x100000000000).
+
+## 20:10 - Live script-object count in ours
+Scanned our process guest window (base 0x100000000000) at 120/200/260/320 s: always 12 live script objects (7x0xf, 4x0x3, 1x0x4f), unchanged. Dolphin has 25 at the lab tutorial and 335 in the cart cutscene. The 86 seen earlier were created and freed over time. So ours never builds the lab/level object set at all; the missing step is upstream of the level (the lab/tutorial stage that Dolphin enters after the shake check). Next: capture ours step by step against Dolphin's screens from the language screen on (our autostart 4 skipped the shake check/lab). Tool: rabbids-tmp\oscan.py (scratch).
