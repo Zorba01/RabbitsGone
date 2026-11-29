@@ -138,6 +138,14 @@ void debug_trace_call(unsigned address) {
   if (address == 0x80115d34u && getenv("WII_RECOMP_TRACE_RUNS")) {  // SCR_u32_Run: each distinct (function, rule) once, with its first words.
     static uint32_t seenf[1024], seenr[1024];
     static int nseen;
+    static long cnt[1024]; static uint64_t lastc;
+    for (int k = 0; k < nseen; k++) if (seenf[k] == cpu.r[3] && seenr[k] == cpu.r[5]) cnt[k]++;
+    uint64_t nowc = time_base();
+    if (!lastc) lastc = nowc;
+    if (nowc - lastc > 1215000000ull) {  // Every 20 seconds: how often each distinct script function ran.
+      lastc = nowc;
+      for (int k = 0; k < nseen; k++) if (seenf[k] > 0x80000000u) { char nm[17] = {0}; for (int q = 0; q < 16; q++) nm[q] = (char)(rd32(seenf[k] + 8 + (q & ~3)) >> (24 - 8 * (q & 3))); fprintf(stderr, "runcount %s %ld\n", nm, cnt[k]); }
+    }
     for (int k = 0; k < nseen; k++) if (seenf[k] == cpu.r[3] && seenr[k] == cpu.r[5]) return;
     if (nseen < 1024) { seenf[nseen] = cpu.r[3]; seenr[nseen++] = cpu.r[5]; }
     fprintf(stderr, "run func %08x proc %08x rule %08x ruleflags %08x lr %08x words", cpu.r[3], cpu.r[4], cpu.r[5], cpu.r[5] ? rd32(cpu.r[5]) : 0, cpu.lr);
