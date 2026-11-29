@@ -202,10 +202,15 @@ void diag_report(const char *reason, int open_folder) {
 
 // WII_RECOMP_AUTOSTART=1 plays the remote through the language, title, file and name
 // screens by itself, for getting to the first level fast. Timed from the first picture.
+static unsigned autostart_speed(void) {
+  const char *asked = getenv("WII_RECOMP_SPEED");
+  return asked && atoi(asked) > 1 ? (unsigned)atoi(asked) : 1;
+}
+
 static void step(int seconds_after, const char *a, const char *b) {
   static uint64_t base;
   if (!base) base = now_ms();
-  while (now_ms() < base + (uint64_t)seconds_after * 1000) Sleep(200);
+  while ((now_ms() - base) * autostart_speed() < (uint64_t)seconds_after * 1000) Sleep(50);
   if (a) input_run_command(a);
   if (b) input_run_command(b);
 }
@@ -213,7 +218,7 @@ static void step(int seconds_after, const char *a, const char *b) {
 static void *autostart(void *unused) {
   (void)unused;
   while (!frames_total) Sleep(200);
-  Sleep(12000);
+  Sleep(12000 / autostart_speed());
   step(0, "pointer 0.25 0.3", "press a");
   for (int t = 25; t < 70; t += 8) {
     step(t, "hold a", "hold b");

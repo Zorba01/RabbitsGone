@@ -64,8 +64,22 @@ static uint64_t monotonic_nanoseconds(void) {
 }
 #endif
 
+// WII_RECOMP_SPEED=N runs the game's clock N times faster than the wall clock, for tests
+// that would otherwise wait through menus and videos.
+static unsigned speed_factor(void) {
+  static unsigned factor;
+  if (!factor) {
+    const char *asked = getenv("WII_RECOMP_SPEED");
+    factor = asked && atoi(asked) > 1 ? (unsigned)atoi(asked) : 1;
+  }
+  return factor;
+}
+
 static uint64_t monotonic_ticks(void) {
+  static uint64_t first;
   uint64_t now = monotonic_nanoseconds();
+  if (!first) first = now;
+  now = first + (now - first) * speed_factor();
   return now / NANOSECONDS * TIME_BASE_HZ + now % NANOSECONDS * TIME_BASE_HZ / NANOSECONDS;
 }
 
@@ -215,7 +229,7 @@ void idle_wait(void) {
       idle_callers(calls);
       timeline_mark_calls("game idle", 'B', calls);
     }
-    host_sleep(wait * NANOSECONDS / TIME_BASE_HZ);  // Not a plain nanosleep, which a Mac can stretch (host_sleep.h).
+    host_sleep(wait * NANOSECONDS / TIME_BASE_HZ / speed_factor());  // Not a plain nanosleep, which a Mac can stretch (host_sleep.h).
     TIMELINE_END("game idle");
     stage_add(STAGE_IDLE, time_base() - now);
   }
