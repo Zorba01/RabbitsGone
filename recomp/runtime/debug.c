@@ -122,6 +122,17 @@ void stage_add(int stage, uint64_t ticks) {
 // what, on which of the game's threads, and when (milliseconds). The first 4,000 calls
 // from the count in WII_RECOMP_TRACE_FROM on are printed.
 void debug_trace_call(unsigned address) {
+  if (address == 0x80116004u) {  // SCR::Apply: the name of each script object, the first time it runs.
+    static uint32_t known[512];
+    static int known_count;
+    for (int k = 0; k < known_count; k++) if (known[k] == cpu.r[3]) return;
+    if (known_count < 512) known[known_count++] = cpu.r[3];
+    char name[40] = {0};
+    for (int k = 0; k < 39; k++) { name[k] = (char)rd8(cpu.r[3] + 8 + k); if (!name[k]) break; }
+    char n2[40] = {0}; uint32_t pp = rd32(cpu.r[3] + 8); if (pp > 0x80000000u && pp < 0x84000000u) for (int k = 0; k < 39; k++) { n2[k] = (char)rd8(pp + k); if (!n2[k]) break; }
+    fprintf(stderr, "script %08x [%s] [%s] w %08x %08x %08x\n", cpu.r[3], name, n2, rd32(cpu.r[3]), rd32(cpu.r[3] + 4), pp);
+    return;
+  }
   static long seen, from = -1;
   if (from < 0) from = getenv("WII_RECOMP_TRACE_FROM") ? atol(getenv("WII_RECOMP_TRACE_FROM")) : 0;
   // WII_RECOMP_TRACE_TALLY=1: no per-call lines, a count of each traced function every ten seconds.
