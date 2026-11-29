@@ -144,3 +144,6 @@ Objects (vtable 8052dd38) hold: +4 flags (0xf/0x3), +24 a pointer into module/da
 
 ## 18:10 - Script objects have no text names
 The +24 pointer of each script object leads to a class-info struct (binary, not a string); +200 is a rule array whose first words are 0, a count (1..0x61) and byte sizes. Objects are identified by hash, so names must come from the class/hash tables, not strings. Next: match the object classes against the module's hash switch (f_c00fedbc) and the ELF symbol names for the level (WOR/MGM/GAM), and watch which class's rules have bit 0 set.
+
+## 18:30 - Sound completion is not the blocker
+Traced SND_Play_C / SND_PlayOnBoneWithSnk_C / SND_InstanceRqPlay / IsAlive / IsPlaying. Sounds play all the time in the stuck scene (SND_Play_C 428 calls, bone sounds 307 in a run, a repeating event set 0x1d..0x20 from caller 801f3058, so animations are running). SND_InstanceIsPlaying_C is polled ~30 times a second with ids 0 and -1 (invalid) from module code 8086a950 / 80890404, which counts as not playing, not as waiting. So a cutscene waiting on a sound that never ends is unlikely. Back to the level-load question: WOR_LoadGroup is called once at start; next, find which script/native should load the alley world after the band cutscene.
