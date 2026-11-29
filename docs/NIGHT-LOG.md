@@ -141,3 +141,6 @@ A first-sight print in SCR::Apply (80116004) lists 86+ distinct script objects, 
 
 ## 18:00 - Script object layout
 Objects (vtable 8052dd38) hold: +4 flags (0xf/0x3), +24 a pointer into module/data (e.g. 80dc0a04, probably the name or class), +32 a rule table (817fd2e0 / 817f52c0), +36/+40 function tables, +200 rule array (817f7548..), +204 a pointer to ~90xxxxxx (script bytecode?). Next: peek +24 and +32 targets to read names and rule flags of the level objects, then find which rule should start.
+
+## 18:10 - Script objects have no text names
+The +24 pointer of each script object leads to a class-info struct (binary, not a string); +200 is a rule array whose first words are 0, a count (1..0x61) and byte sizes. Objects are identified by hash, so names must come from the class/hash tables, not strings. Next: match the object classes against the module's hash switch (f_c00fedbc) and the ELF symbol names for the level (WOR/MGM/GAM), and watch which class's rules have bit 0 set.

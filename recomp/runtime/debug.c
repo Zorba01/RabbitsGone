@@ -131,7 +131,8 @@ void debug_trace_call(unsigned address) {
     for (int k = 0; k < 39; k++) { name[k] = (char)rd8(cpu.r[3] + 8 + k); if (!name[k]) break; }
     char n2[40] = {0}; uint32_t pp = rd32(cpu.r[3] + 8); if (pp > 0x80000000u && pp < 0x84000000u) for (int k = 0; k < 39; k++) { n2[k] = (char)rd8(pp + k); if (!n2[k]) break; }
     fprintf(stderr, "script %08x [%s] [%s] w %08x %08x %08x\n", cpu.r[3], name, n2, rd32(cpu.r[3]), rd32(cpu.r[3] + 4), pp);
-    if (known_count % 8 == 1) { fprintf(stderr, "  words:"); for (int k = 0; k < 64; k++) fprintf(stderr, " %08x", rd32(cpu.r[3] + k * 4)); fprintf(stderr, "\n"); }
+    { uint32_t q = rd32(cpu.r[3] + 24); char n3[48] = {0}; for (int k = 0; k < 47 && q > 0x80000000u && q < 0x84000000u; k++) { n3[k] = (char)rd8(q + k); if (!n3[k]) break; }
+      uint32_t rt = rd32(cpu.r[3] + 200); fprintf(stderr, "  name24 [%s] q %08x rules %08x flags", n3, q, rt); for (int k = 0; k < 6 && rt > 0x80000000u && rt < 0x84000000u; k++) fprintf(stderr, " %08x", rd32(rt + k * 4)); fprintf(stderr, "\n"); }
     return;
   }
   static long seen, from = -1;
