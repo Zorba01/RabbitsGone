@@ -162,3 +162,6 @@ The upstream CPU differential harness (test_recomp_differential.py) fails to com
 
 ## 19:45 - Why the differential test fails
 On Windows it also lacks sys/mman.h (needs -Irecomp/runtime/win); past that, test/c/differential.c still defines its own 'Cpu cpu;' global, which clashes with the runtime's cpu macro (fixed host-state address in guest_memory.h). So the harness is out of date with the fixed-address memory window upstream, on every platform probably. Not worth repairing now; float checks go through targeted guest-code probes instead.
+
+## 18:50 - aurora and Wiicompiled references
+Wiicompiled translator README: nothing new (recursive discovery, function-map seeding, SDA bases explicit, unsupported ops fail). Aurora (MIT, WebGPU GX layer for source ports): useful only as a GX-semantics reference (projection/viewport depth, TEV, pipeline cache); no code reused, so no credit needed. Neither explains the silent level script, which is a guest-state problem upstream of rendering.
