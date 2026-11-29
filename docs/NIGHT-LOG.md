@@ -199,3 +199,6 @@ A fully manual drive over the pipe (language press at 60 s, then A+B hold) lande
 
 ## 22:40 - The OK click was only aimed wrong
 The pointer y axis runs the other way from what I assumed: a larger y moves the hand DOWN the screen. The OK check icon sits at about pointer 0.7 0.55 (earlier tries at 0.40-0.45 hit the label above it). At 0.55 the click is accepted and the profile menu (SPILL / SLETT) appears. So the 'name-entry click' was a bad aim in my autostart, not a runtime bug (the user's own click bug may still differ). Other buttons: 'b' on the name screen is Back (to file select). Also the press command names are two/one/plus, not 2/1. Next: click SPILL (about pointer 0.38 -0.71) and follow the flow to the lab and level, counting script objects.
+
+## 22:55 - Autostart timing still flaky
+A repeat of the OK then SPILL drive (autostart 2, 135 s) found the title screen still up at 60-90 s into the pointer steps, so the OK/SPILL clicks went nowhere; the run varies by tens of seconds between launches. Next: replace the sleeps with a wait-for-screen loop (poll shots for the profile/name screens) so the drive reaches SPILL and the lab reliably, then count script objects.
