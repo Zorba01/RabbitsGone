@@ -174,3 +174,7 @@ Traced RVL_BootUpFlow: Init once, then Step 5 times within ~120 ms from SAV_b_In
 
 ## 19:05 - Language is not the difference
 Our SYSCONF (system_files.c:172) sets IPL.LNG=1 (English), the same as Dolphin's default for a new Wii, and the game shows its own language screen in autostart anyway. So SYSCONF language is ruled out. Open: Dolphin FifoPlayer .dff comparison and a Dolphin memory reader for the script-object flags.
+
+## 19:30 - Dolphin memory reader works; object counts differ
+Wrote a scratch ReadProcessMemory reader for Dolphin (finds the 32 MB MEM1 mapping by the game ID RGWX41 at its start; no Dolphin code or data in the repo). Dolphin -b -e with a separate user dir runs the game; mouse A/shake through the game window gets it through the Nunchuk check (the game asks for a shake), the lab tutorial (needs shake/roll, A alone does not advance) and on to the cart cutscene.
+Script objects (vtable 8052dd38) in Dolphin: 25 at the lab tutorial, 335 once the cart cutscene plays (flags 0xf: 296). Ours has about 86 when stuck. So Dolphin creates roughly 250 more script objects after the lab, which is the level's scripts; ours never does. Next: find what creates them in Dolphin (watch the object count while stepping through the lab end) and which guest call sequence is missing in ours.
