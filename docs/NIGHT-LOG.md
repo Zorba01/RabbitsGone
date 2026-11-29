@@ -193,3 +193,6 @@ With autostart 3 on a fresh profile the run gets language, title (A+B), file sel
 
 ## 21:30 - OK press runs no new game code
 With WII_RECOMP_FIRST_CALLS=1 the name-entry OK press (pointer 0.7 0.42, press a) produced 0 new first-called functions (2229 before and after), and no IOS traffic beyond the Bluetooth poll. The game ignores the click before reaching any save code, so the cause is in the game's own button test (pointer or trigger edge), not NAND. Next: log KPAD pointer and trigger values the game reads on that screen.
+
+## 22:00 - Driving by fixed sleeps is unreliable
+A fully manual drive over the pipe (language press at 60 s, then A+B hold) landed on the Ubisoft logo for ~25 s after the language pick, and the title only appeared at the end, so fixed sleeps miss the screens (the first frame alone takes ~37 s). Also learned: a run started with Start-Process dies when the launching shell command ends, so a whole drive must be one command. Next: make the drive wait on screen changes (poll shots or a log marker) instead of sleeping, and add a faster path through the intro, which also serves the fast-boot item.
