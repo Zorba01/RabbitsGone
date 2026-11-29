@@ -39,3 +39,5 @@ Peeking the two worker alarms showed their fire times moving on (they re-arm abo
 
 ## Disc check
 nodtool verify of the user's RVZ matches Redump (CRC32 7eacb590, SHA-1 d5ad34b7...) for Rabbids Go Home (Europe) (Rev 1). The image is intact, so a damaged or incomplete disc is not the cause.
+
+- Disc reads: no zero-filled reads outside files; ~1850 reads per run, nearly all sound-stream after pile art. Level data is never requested, so the game picks the space scene by its own state, not by missing data. READ_DIR -101 at boot is a file-vs-folder probe (by design). Still open.

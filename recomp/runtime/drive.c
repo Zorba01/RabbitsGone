@@ -312,6 +312,7 @@ int drive_read(uint64_t offset, uint32_t bytes, uint8_t *out) {
       // Reads are rounded up, so they can run into the padding between files.
       uint64_t gap = piece ? piece->offset - offset : bytes;
       uint32_t part = gap < bytes ? (uint32_t)gap : bytes;
+      if (part >= 0x200) fprintf(stderr, "drive: read of %x bytes at %llx is in no file (given as zeros)\n", part, (unsigned long long)offset);
       memset(out, 0, part);
       offset += part, out += part, bytes -= part;
       continue;
