@@ -165,3 +165,6 @@ On Windows it also lacks sys/mman.h (needs -Irecomp/runtime/win); past that, tes
 
 ## 18:50 - aurora and Wiicompiled references
 Wiicompiled translator README: nothing new (recursive discovery, function-map seeding, SDA bases explicit, unsupported ops fail). Aurora (MIT, WebGPU GX layer for source ports): useful only as a GX-semantics reference (projection/viewport depth, TEV, pipeline cache); no code reused, so no credit needed. Neither explains the silent level script, which is a guest-state problem upstream of rendering.
+
+## 18:55 - More references (NWiiRecomp, DolRecomp, Doll Recomp)
+Not used. NWiiRecomp was judged older/unrelated earlier; DolRecomp is CPU-only (no runtime, so no SAV/NAND/SYSCONF/IOS to compare); Doll Recomp is a companion for video/audio/IO with nothing specific to our silent level script. No code copied. The latest run log shows only speaker gaps, no NAND/SAV gaps, so the lead stays with SAV_* return values and the language read.
