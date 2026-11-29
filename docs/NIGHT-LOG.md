@@ -87,3 +87,6 @@ Wake-up 13:55: CORRECTION of the two entries above. (1) 805a6c88 holds frustum p
 
 ## 14:40
 Renderer optimizations are not the cause of the wrong level picture (same scene with them off). Game time is not frozen: the engine clock at 806c35a0..806c35b8 advances between peeks 5 s apart (about 301 to 306 s). So the simulation runs and the scene is drawn wrongly or is a real state we don't leave. Next: log the level state object and compare with Dolphin.
+
+## 14:50
+Named the guest stack: __start -> main -> ViD::OneFrame (call at 80093100 is ViD::Render, 800a4960). So the thread sampled in the stuck scene is simply in the per-frame render step; the main loop runs normally. Next: dump the ViD mode/state fields each frame in ours and Dolphin (Memory view at the ViD object, r13-25900 = 806d9144) and diff.
