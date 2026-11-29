@@ -36,3 +36,6 @@ The loader thread (806d6e00) sleeps on semaphore 80613148, which a periodic OS a
 
 ## The space scene is live, not hung
 Peeking the two worker alarms showed their fire times moving on (they re-arm about every 0.1 s), so the sleeping threads are woken normally. In the space scene the aim crosshair follows the pointer, and pressing 2/B/Z/C opens a look-around/photo screen with a Back button, so input and game logic work. What does not move is the world (stars, Earth, 0 M counter), whatever A, B, stick or roll do. So the open question is why the game starts this scene instead of the cart cutscene and street, not a blocked thread. Next: compare the guest's chapter/level id (what the game loads after the pile art) with the reference.
+
+## Disc check
+nodtool verify of the user's RVZ matches Redump (CRC32 7eacb590, SHA-1 d5ad34b7...) for Rabbids Go Home (Europe) (Rev 1). The image is intact, so a damaged or incomplete disc is not the cause.
