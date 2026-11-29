@@ -138,3 +138,6 @@ Correction to 17:45: SCR_u32_Run is not dead. A trace of calls 8800 to 12800 (ab
 
 ## 18:40 - Script objects do exist
 A first-sight print in SCR::Apply (80116004) lists 86+ distinct script objects, created in bursts as the worlds load (many at the level load). So the earlier theory that the level's scripts are never created is wrong; they exist but their rules never start. Names are not at object+8 for these (empty), so the next step is finding the name field and the rule flags of the level objects (flags 0x4f/0xf/0x3 at +4).
+
+## 18:00 - Script object layout
+Objects (vtable 8052dd38) hold: +4 flags (0xf/0x3), +24 a pointer into module/data (e.g. 80dc0a04, probably the name or class), +32 a rule table (817fd2e0 / 817f52c0), +36/+40 function tables, +200 rule array (817f7548..), +204 a pointer to ~90xxxxxx (script bytecode?). Next: peek +24 and +32 targets to read names and rule flags of the level objects, then find which rule should start.
