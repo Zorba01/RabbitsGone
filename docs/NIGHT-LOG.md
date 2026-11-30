@@ -453,3 +453,7 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 - f_c022c810's 'list' (r29) is a per-object record holding one ZDE; each TrigTest instance tests only its own object's ZDE. Only 2 distinct ZDEs reach the overlap test (owner far from the pivot).
 - Fresh MEM1 dump of ours in the stuck scene (dumped from the title DLL after 30000 overlap tests) vs the Dolphin alley dump (dol.bin): 337 vs 333 script objects (vtable 8052dd38). Field +1 flags: Dolphin has 300 with 0xf, ours 296; field +2 zero in 112 vs 108. The 4 missing objects are of the plain type (+1 = 0xf, +2 = 0). Their +3 ids look hash-like (Dolphin-only: 10112, 3, 5, 31635, 65363; ours-only: 1736, 24464, 7199, 36642). Heap pointers differ between runs, so +6/+7 comparisons are noise.
 - Next: identify the 4 objects by the data they point at (name hash/ZDE) in dol.bin, then find which script load creates them.
+
+## Wake-up 21:40: object kinds
+- Grouping the 337 vs 333 script objects by the sub-structure pointers at +9..+12 does not isolate a missing kind: the pointers are heap addresses that shift between runs (e.g. 80f3a978 x80 in Dolphin vs 80e75f10 x80 in ours), and the +3 ids are hashes. Object-by-pointer diffing is a dead end; do not repeat.
+- Next: compare by behaviour, not memory: log the sequence of script-load calls (names/hashes passed to the script/world loader) from boot to the pile art in both, and diff the sequences.
