@@ -365,3 +365,6 @@ Two more scripted Dolphin runs stayed at 12 script objects: Dolphin sits on the 
 
 ## Dolphin scripted run, 25 minutes (09:50)
 The OK click does pass the name entry (screenshot shows the three 'Nytt spel' slots), but the scripted run then stays at 12 script objects for the full 25 minutes, so the slot select and the later menus need different clicks. Scripted Dolphin driving is not worth more time; the vtable diff needs a hand-driven Dolphin or a save made once by hand in dolphin-user.
+
+## Status check (10:00)
+Audio dry-outs are already explained: they happen when the game itself stalls about 0.5 s loading the cart cutscene, longer than the ring's 200 ms ceiling, so they follow the load speed, not the audio code. The store_watch hook in debug.c is declared but no generated store calls it, so no writer of the pivot position has been seen; a page-protect watch (memory_watch.h) on the pivot's page is the next way to catch one. Dolphin comparison still needs a hand-driven run.
