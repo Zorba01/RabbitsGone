@@ -278,3 +278,6 @@ The earlier empty tallies were just runs shorter than the time to reach the leve
 
 ## 03:35 Who polls
 Per-call trace: c010e350 is polled by exactly five script objects (r3 8138244c, 813b3ba4, 813b51c8, 813b67ec, 813bd888), always from lr 80115ebc, r4=1, about 800 calls each in the first 4000 - all five wait on an event track and none ever sees it end. c027b214 (camera) runs once from the same caller. Next: read each object's track id/timeline struct (+0..+0x40 of those r3 values) and see what clock or trigger advances it. dist is rebuilt clean.
+
+## 03:45 c010e350 is not an event-track check
+Dumping the five polled objects (new evepoll print in debug.c): the first holds the ASCII string 'TrigTest_PivotInBV', two others hold small ids (4, 5), two hold 3x4 transform matrices (identity; a small rotation). So c010e350 is a trigger test (is a pivot inside a bounding volume), and the module name-table offset drift made it look like EVE_IsTrackRunning. The level scripts wait for a pivot (cart / player) to enter a trigger volume that never happens, which fits the cart never being placed or moved. Next: find the pivot object tested (field +0x24/+0x28 chain) and its position vs the BV, and who should move it (physics/cart spawn).

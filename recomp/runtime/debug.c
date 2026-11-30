@@ -206,6 +206,18 @@ void debug_trace_call(unsigned address) {
     }
     return;
   }
+  if (address == 0xc010e350u) {  // The five objects polling an event track: what they hold.
+    static uint32_t done[8];
+    static int dn;
+    int f = 0;
+    for (int k = 0; k < dn; k++) if (done[k] == cpu.r[3]) f = 1;
+    if (!f && dn < 8) {
+      done[dn++] = cpu.r[3];
+      fprintf(stderr, "evepoll %08x:", cpu.r[3]);
+      for (int k = 0; k < 24; k++) fprintf(stderr, " %08x", rd32(cpu.r[3] + k * 4));
+      fprintf(stderr, "\n");
+    }
+  }
   if (seen++ < from || seen > from + 4000) return;
   fprintf(stderr, "call %08x from %08x r3 %08x r4 %08x thread %08x at %.2f\n", address, cpu.lr, cpu.r[3], cpu.r[4], rd32(CURRENT_THREAD),
           (double)time_base() / 60750.0);
