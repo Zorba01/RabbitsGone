@@ -371,3 +371,6 @@ Audio dry-outs are already explained: they happen when the game itself stalls ab
 
 ## Camera event and OrientTo never run (10:05)
 Traced CameraEvent_Play, CameraInterpEvent_Play, GetEventObjMatrix_camera, b_GetNextEventPos/Rot_camera, CAM_OrientTo and CAM_OrientToAimSet for 250 s in the stuck scene: none is called even once (tally prints only on a traced call). So no camera event track or orient-to order is active, and the camera is only ever set by CAM_ViewMatrixSet_C from the camera script object. Next: find what in Dolphin starts a camera event or OrientTo at the cart start (needs a Dolphin breakpoint run).
+
+## Dolphin name entry, third look (10:30)
+Watched the scripted Dolphin run: the generic clicks of the driver type letters into the name field ('MM', 'LM') and the OK click often misses (the game's pointer sits at the far right of the screen, so the host mouse to Wii pointer mapping is off for this window). ddrive.py clicks were reduced to OK plus the middle slot after 90 s, which did not get past name entry either. Scripted Dolphin driving is abandoned for good; the comparison needs a person at Dolphin.
