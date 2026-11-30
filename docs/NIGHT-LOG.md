@@ -428,3 +428,6 @@ Sampled 72 results: 7 ZDEs (905e8e48 905e964c 905e9c9c 905ec370 905edb18 911a515
 
 ## Pivot volume test works (instrumented, 400 s run)
 ZDE 905df8d4 (sphere, radius 20, centre 0.7/4.0/0.03 from the pivot) returns 1, so ZdePivotCollide itself is correct and the pivot IS inside a volume. The other 7 sampled ZDEs are 24-1000 units away and correctly return 0. Ruled out: float/paired-single path of the volume test. Next: what the script does after the test returns 1 (the caller of ZDE_ZdePosOverlap and the event it should raise).
+
+## Who hits the pivot volume
+In a 400 s run b_ZdePivotCollide returned 1 only once: zde 905e86f4, caller LR 800c192c = SNK::GetGoPlay (800c1780, 588 bytes). So the pivot-in-volume test is reached from the SNK (rail/cart) code, not from a level script trigger. Next: disassemble/trace SNK::GetGoPlay, find what it checks beyond the volume hit (go flag, state) and compare its object fields with Dolphin.
