@@ -148,6 +148,14 @@ void debug_trace_call(unsigned address) {
     fprintf(stderr, "mdfget %08x args %08x %08x lr %08x at %.2f\n", address, cpu.r[3], cpu.r[4], cpu.lr, (double)time_base() / 60750.0);
     return;
   }
+  if (address == 0x8016be68u) {  // WOR_GetKey_C: each distinct key once.
+    static uint32_t seen[32]; static int sn;
+    uint32_t key = rd32(rd32(rd32(cpu.r[13] - 25900) + 12));
+    for (int k = 0; k < sn; k++) if (seen[k] == key) return;
+    if (sn < 32) seen[sn++] = key;
+    fprintf(stderr, "worgetkey %08x lr %08x at %.2f\n", key, cpu.lr, (double)time_base() / 60750.0);
+    return;
+  }
   if (address == 0x8009cd3cu || address == 0x8009d1a0u || address == 0x8009c30cu || address == 0x8009d90cu || address == 0x8009bb18u || address == 0x8009d774u || address == 0x8009b4c4u) {  // ViD load-list steps.
     static int ln; if (ln++ < 200) fprintf(stderr, "vidload %08x args %08x %08x %08x %08x lr %08x\n", address, cpu.r[3], cpu.r[4], cpu.r[5], cpu.r[6], cpu.lr);
     return;
