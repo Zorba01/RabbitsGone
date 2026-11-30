@@ -387,3 +387,6 @@ A muted launch of dist\RabbitsGone with the clean build had logged 'sound: secon
 
 ## Group load check (flushW/regW)
 Instrumented b_LoadGeneric: for group 2510148f, FlushWorlds returned 1 and RegisterWorlds returned 1. The empty world list (ptr 0, count 0) is the normal call shape for a group load, so the earlier verdict B was wrong. Worlds do register; the blocker lies elsewhere (what starts the cart/camera script). Dist restored to the clean build.
+
+## Differential approach start (17:50)
+Upstream Zontex/wii-recomp has no commits beyond our base (f4b48b4): no upstream fix to pull. Repo's test_recomp_differential.py (translated vs interpreter per instruction) does not compile on Windows clang (test harness build error), so the CPU-family differential has not run. A Dolphin trace comparison still needs a hand-driven Dolphin run past the name-entry keyboard (scripted input cannot).
