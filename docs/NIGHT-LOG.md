@@ -321,3 +321,7 @@ Keyed at run time (stuck_trig in debug.c), the stuck trigger is called about 120
 ## Pivot function arguments (06:20)
 
  f_c022c810 is called with *r5 = 80dc16d0 (the pivot object, same every time) and *r6 = a different volume owner each call (80f18320, 80f175b8, ...), flags 0 0. The pivot object's word at +0x18 reads as a float that keeps changing (12.0, 192.1, 3.0 between samples), so it is a live value, not a static placement; OBJ_PosGet reads the position through a pointer, not from these words. Next: follow the pointer inside 80dc16d0 that OBJ_PosGet_C dereferences (disassemble 80161bb4) and print that matrix.
+
+## The pivot never moves and is never PosSet (06:40)
+
+ OBJ_PosGet_C reads x,y,z from *(obj)+128..136 (recomputing through f_8015858c when obj+24 bit 0x8000000 is set). The pivot OBJ 80dc16d0 reads (1046.12, 1108.59, -977.2) every call and flag24 stays 40401c01 (clean). Hooks on OBJ_PosSet_C and OBJ_PosSetCut_C never fire for it in 330 s. So the pivot (probably the cart/player) is parked at a far world position and nothing moves it into the trigger volumes. Next: find what should place/move it (physics or a cart-start script) by tallying OBJ_MatrixSet / MDF / physics natives on this obj; compare with Dolphin where the same obj moves.

@@ -121,7 +121,7 @@ void stage_add(int stage, uint64_t ticks) {
 // A function built with WII_RECOMP_EMIT_TRACE calls this as it starts: who called it, with
 // what, on which of the game's threads, and when (milliseconds). The first 4,000 calls
 // from the count in WII_RECOMP_TRACE_FROM on are printed.
-static uint32_t stuck_trig;
+static uint32_t stuck_trig, pivot_obj;
 void debug_trace_call(unsigned address) {
   if (address == 0x80116004u) {  // SCR::Apply: the name of each script object, the first time it runs.
     static uint32_t known[512];
@@ -214,12 +214,21 @@ void debug_trace_call(unsigned address) {
       if (rd32(c + 1128) == 1 && !stuck_trig) stuck_trig = c + 1132;
     }
   }
+  if (address == 0x80162744u || address == 0x80162840u) {
+    static int sn;
+    if (pivot_obj && cpu.r[3] == pivot_obj && sn++ < 20) {
+      union { uint32_t u; float f; } x, y, z; x.u = rd32(cpu.r[4]); y.u = rd32(cpu.r[4] + 4); z.u = rd32(cpu.r[4] + 8);
+      fprintf(stderr, "pivotset %08x lr %08x pos %g %g %g\n", address, cpu.lr, x.f, y.f, z.f);
+    }
+  }
   if (address == 0xc022c810u) {
+    pivot_obj = rd32(cpu.r[5]);
     static int pfn;
     if (pfn++ % 3000 == 7) {
       uint32_t a = rd32(cpu.r[5]), b = rd32(cpu.r[6]);
       fprintf(stderr, "pivotfn A %08x B %08x flags %u %u %u\n", a, b, cpu.r[7], cpu.r[8], cpu.r[9]);
-      for (int k = 0; k < 2; k++) {
+      { uint32_t t = rd32(a); union { uint32_t u; float f; } x, y, z; x.u = rd32(t + 128); y.u = rd32(t + 132); z.u = rd32(t + 136); fprintf(stderr, " posdata %08x flag24 %08x pos %g %g %g\n", t, rd32(a + 24), x.f, y.f, z.f); }
+      for (int k = 0; k < 0; k++) {
         uint32_t o = k ? b : a;
         fprintf(stderr, " %s:", k ? "B" : "A");
         for (int d = 0; d < 0x100; d += 4) { union { uint32_t u; float f; } v; v.u = rd32(o + d); fprintf(stderr, " %02x:%g", d, v.f); }
