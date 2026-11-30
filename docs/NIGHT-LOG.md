@@ -341,3 +341,7 @@ Keyed at run time (stuck_trig in debug.c), the stuck trigger is called about 120
 ## World load calls in ours (07:55)
 
  Hooked WOR_LoadGroup_C/LoadList_C/LoadGroupMask_C/FlushList_C (debug.c, worload lines). In the first 120 s: LoadGroup(2510148f,0,25100dd4,80cdf8f4) from 809e6bd0, LoadGroup(25100920,1,25100dd4,0) from 809e6d9c, LoadGroupMask(60001c2c,1,25100dd4,80ce0a7c) from 809e6d88, FlushList twice from 809e6e54. All callers are in module code 809e6xxx (a level-start script). Group ids 2510148f / 25100920 / 60001c2c are the level worlds being asked for, so the request does happen. Next: in Dolphin read the world list (806db15c family) after the band cutscene and compare which group ids are present; check whether ours resolves 25100920 to a real world (file lookup in RGH.BF) or silently finds nothing.
+
+## ViD load path in ours (08:10)
+
+ Hooked the ViD load steps (vidload lines). Each WOR_Load* call runs b_LoadGeneric (8009d90c) -> LoadList_Init -> b_LoadList_FlushWorlds -> RegisterWorlds -> LoadList_Do -> LoadList_End, and completes. But the register/flush calls for group 2510148f and 25100920 get world list pointer 0 and count 0 (args r5=r6=0), while the mask load 60001c2c gets list 80deab84 with count 0xc8 (200). So the two group ids resolve to an empty world list in ours. Next: read the same ViD object (806d9144 +8216.. world list fields) in Dolphin right after the band cutscene and see if the group loads there carry non-empty lists; if so, the table that WOR_LoadGroup_C fills r8/r9 from (args 25100dd4/80cdf8f4) is filled wrongly in ours.
