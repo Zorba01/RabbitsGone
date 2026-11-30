@@ -232,6 +232,10 @@ void debug_trace_call(unsigned address) {
       hs[hn++] = h;
       fprintf(stderr, "trigcall trig %08x owner %08x handler %08x arg %08x lr %08x\n", trig, rd32(trig + 76), h, cpu.r[4], cpu.lr);
     }
+    static int tn;
+    if (h == 0x80a92ec8u && tn++ < 5) fprintf(stderr, "trigtest trig %08x arg %08x lr %08x\n", trig, cpu.r[4], cpu.lr);
+    if (0) {
+    }
   }
   if (seen++ < from || seen > from + 4000) return;
   fprintf(stderr, "call %08x from %08x r3 %08x r4 %08x thread %08x at %.2f\n", address, cpu.lr, cpu.r[3], cpu.r[4], rd32(CURRENT_THREAD),

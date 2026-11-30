@@ -296,3 +296,6 @@ Tally over 300 s: SCR_IsValidTrigger_C 42k, SCR_CallTrigger_C 22k, SCR::CallTrig
 
 ## 04:55 Trigger handlers
 f_80117168(trigger, arg) runs a handler stored at trigger+80 (owner at +76, arg slot +84). New trigcall print in debug.c shows the handlers are module functions (80a435c0, 80a31f34, 809e422c, 80a9330c...) called from CallEGLTrigger-adjacent code (lr 80116eb0/80116f38) and from module callers (80971e18, 80a452e0, 80983b80). The TrigTest_PivotInBV trigger's handler is 80a92ec8 (the neighbours 80a92d2c, 80a9330c, 80a9338c are in the same module block). Next: hook the module functions behind 80a92ec8 to see what it returns (module offset = 80a92ec8 - m0_code base), as that return value is what the waiting script gets.
+
+## 05:15 The TrigTest trigger never reaches CallTrigger
+Watching f_80117168 for a trigger whose handler (+80) is 80a92ec8, the value dumped at ctx+1212 of the polled TrigTest_PivotInBV context, printed nothing in 300 s. So the descriptor that the poll function tests is not (or no longer) reaching CallTrigger with that handler: either the handler slot is rewritten after the first poll, or f_c010d3e8 exits early (its import 487 IsValid false at the first step, or the mode word at ctx+1356 sends it to the c010d490 branch). Next: print ctx+1132 +76/+80/+84 and ctx+1356 on every 500th poll to see them change, and the return of f_c010d3e8.
