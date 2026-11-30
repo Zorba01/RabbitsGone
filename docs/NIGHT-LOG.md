@@ -2,6 +2,14 @@
 
 What was tried on the level-1 problem, and what came out of it.
 
+## Ruled out / next (summary, keep current)
+
+Ruled out (do not redo): corrupt disc, old save, hang, Bink, float and paired-single translation, Nunchuk and WPAD input, language, SAV save flow, texture decoding, projection/viewport backend (no Y flip, FOV 68.8 degrees, camera pitch 20.8), per-instruction translation (test_recomp_differential.py passes on Windows), group load (FlushWorlds/RegisterWorlds return 1; empty list ptr 0 / count 0 is the normal call shape), upstream fixes (none newer than f4b48b4), script engine stopped (it runs about 3000 times a second), name-entry blocker in Dolphin (copy our save into Dolphin NAND, or use rabbids-tmp drive.py).
+
+Facts: ours has 333 script objects at the Earth scene against Dolphin's 337 in the alley; stuck trigger TrigTest_PivotInBV; pivot OBJ static at about (1046, 1108, -977); module code at 80aeb47c is identical in both.
+
+Next: find what creates the Dolphin-only pointer classes 805aa198/805a6db0/805aace0/805a6750 (see the offline class diff entry), then the 4 missing objects, then what each waiting script object waits for.
+
 ## Where the game gets to
 
 With `WII_RECOMP_AUTOSTART=1` the game plays the language, title, file and name screens, the lab, the office,
