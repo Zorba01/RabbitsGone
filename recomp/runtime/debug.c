@@ -246,9 +246,16 @@ void debug_trace_call(unsigned address) {
     if (0) {
     }
   }
+  static uint32_t pg_obj, pg_dst;
+  if (address == 0x80161bb4u) { pg_obj = cpu.r[3]; pg_dst = cpu.r[4]; }
   if (address == 0x80155514u) {
     static long zn;
-    if (zn++ % 2000 < 3) {
+    if (zn++ % 2000 == 5) {
+      fprintf(stderr, "pivotobj %08x dst %08x r4 %08x:", pg_obj, pg_dst, cpu.r[4]);
+      for (int o = 0; o < 0x100; o += 4) { union { uint32_t u; float f; } v; v.u = rd32(pg_obj + o); fprintf(stderr, " %02x:%g", o, v.f); }
+      fprintf(stderr, "\n");
+    }
+    if (0) {
       union { uint32_t u; float f; } a, b, c;
       a.u = rd32(cpu.r[4]); b.u = rd32(cpu.r[4] + 4); c.u = rd32(cpu.r[4] + 8);
       fprintf(stderr, "zde n %ld zde %08x pos %g %g %g lr %08x\n", zn, cpu.r[3], a.f, b.f, c.f, cpu.lr);

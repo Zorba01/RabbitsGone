@@ -313,3 +313,7 @@ Keyed at run time (stuck_trig in debug.c), the stuck trigger is called about 120
 ## The pivot sits far from the volumes (05:30)
 
  ZdePosOverlap is called from module code 80a912f4 with pos (1046.1, 1108.6, -977.2) against ZDEs whose local centres are small (e.g. -26.8,-15.1,-0.9 / -2.6,-8.2,-11.9 / 8,-1,-1). The z of the pivot drifts by only ~0.1 over 2000 calls, so the pivot is not moving: whatever carries it (the cart/player falling in) is not being driven. Next: find who writes the pivot position (OBJ_PosGet source object) and whether the ZDEs carry a world matrix; compare with Dolphin.
+
+## Pivot object not found by call order (05:55)
+
+ Pairing the last OBJ_PosGet_C call with the next ZdePosOverlap_C call does not work: the PosGet destination (806d6a68) is 12 bytes before the zde point (806d6a74), so the pivot position is read by a separate call (PosGet 320k vs zde 19k). Next: hook the module function f_c022c810 itself and print *r5 (the pivot OBJ) and its position fields, rather than guessing from natives.
