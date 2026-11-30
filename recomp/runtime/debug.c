@@ -174,7 +174,8 @@ void debug_trace_call(unsigned address) {
     static long hits[16];
     if (address == 0x801213d0u) { static uint32_t last; camobj = cpu.r[4]; { static long n; if (n++ % 3000 == 0) { fprintf(stderr, "sda r13 %08x time %08x dt %08x factor %08x\n", cpu.r[13], rd32(cpu.r[13] - 26348), rd32(cpu.r[13] - 26336), rd32(cpu.r[13] - 32748)); fprintf(stderr, "camdump %08x:", camobj); for (int k = 0; k < 96; k++) fprintf(stderr, " %08x", rd32(camobj + k * 4)); fprintf(stderr, "\n"); uint32_t base[2] = {rd32(camobj), rd32(camobj + 12)}; for (int b = 0; b < 2; b++) { fprintf(stderr, "camptr%d %08x:", b, base[b]); for (int k = 0; k < 32 && base[b] > 0x80000000u; k++) fprintf(stderr, " %08x", rd32(base[b] + k * 4)); fprintf(stderr, "\n"); } } } if (last != camobj) { last = camobj; fprintf(stderr, "camobj now %08x lr %08x\n", camobj, cpu.lr); } return; }
     if (address == 0x8016372cu) { static int hn; if (hn++ < 80) fprintf(stderr, "hiefather child %08x father %08x lr %08x camobj %08x\n", cpu.r[3], cpu.r[4], cpu.lr, camobj); }
-      if (camobj && (cpu.r[3] == camobj || cpu.r[4] == camobj || cpu.r[5] == camobj)) {
+      if (camobj && (cpu.r[3] == camobj || cpu.r[4] == camobj || cpu.r[5] == camobj || cpu.r[3] == rd32(camobj) || cpu.r[3] == rd32(camobj + 12) || cpu.r[3] == rd32(camobj + 4) || cpu.r[3] == rd32(camobj + 8))) {
+        static int pn; if (address == 0x80162744u && pn++ < 3) fprintf(stderr, "posset r3 %08x camobj +0 %08x +4 %08x +8 %08x +12 %08x\n", cpu.r[3], rd32(camobj), rd32(camobj + 4), rd32(camobj + 8), rd32(camobj + 12));
       long h = hits[address & 15]++;
       if (h < 6) fprintf(stderr, "camobj %08x written by native %08x lr %08x r4 %08x\n", camobj, address, cpu.lr, cpu.r[4]);
     }
