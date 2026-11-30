@@ -377,3 +377,6 @@ Watched the scripted Dolphin run: the generic clicks of the driver type letters 
 
 ## Input latency audit (10:40)
 Present path: FIFO by default (vsync on), MAILBOX and IMMEDIATE reachable through the launcher's Vertical sync list or WII_RECOMP_PRESENT, WANTED_SWAP_IMAGES and FRAMES_IN_FLIGHT bound the queue in gx_vulkan_device.c. Nothing obviously wrong; the only cheap latency lever is vsync = mailbox. Not made the default because frame pacing at 60 fps has not been measured with it. A real measurement needs a camera or a click-to-photon test.
+
+## Boot time check (10:57)
+A muted launch of dist\RabbitsGone with the clean build had logged 'sound: second 73' at frame 3600, so at 60 fps the game's first frame comes after at most about 13 s, not the 37 s noted earlier (that figure was from an older build). Fast boot is therefore not the bottleneck; per-second audio logs show the ring empty (0 held, ~32000 dropped a second) only because the run was muted.
