@@ -440,3 +440,7 @@ Kind 1 (pivot in ZDE): 90991 false / 1 true. Kind 2 (script trigger): 48993 fals
 
 ## CallTrigger path decoded
 CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatch when SCR2CPP::IsEnabled (global r13-25480, =1 in our run, so compiled scripts are used). Result = the script function's return value r3. Over 140k calls the scripts return nonzero ~25% (fn 80152b94 etc.), but every TrigTest_PivotInBV / TrigTest_CountXS call returns 0 (60k calls through the enabled path). The trigger fn 80a92ec8 is module-0 code (REL, runtime address), not named f_80a92ec8 in the generated C (module code uses module-relative names). Next: derive module-0 load base from the loader log, locate that function in m0_*.c, read what it tests, and log the failing sub-call.
+
+## TrigTest wrapper decoded (m0 base 80864a60)
+- 80a92ec8 = f_c022e468 (m0_cold0098.c) -> f_c022c810: up to 5 items; import 607 list lookup, 650 = f_801711f0 (validity, always nonzero 60k/60k), 651 = f_80155514 = tail call to b_ZdePivotCollide. 651 returns 0 every time (60k/60k) for pivot (1046,1108,-977); item ZDEs e.g. 911a2928, 905ec5e0 are far away. So volume test right; the ZDE items fetched by import 607 (list 80f0ea30, idx 0..) are not the ones near the pivot, or their positions are stale. Next: compare ZDE list contents with Dolphin.
+- Checked coordinator lead: no unknown-target/interpreter-fallback/unresolved-HLE messages in a 400 s run (only 2 speaker gaps).
