@@ -380,3 +380,7 @@ Present path: FIFO by default (vsync on), MAILBOX and IMMEDIATE reachable throug
 
 ## Boot time check (10:57)
 A muted launch of dist\RabbitsGone with the clean build had logged 'sound: second 73' at frame 3600, so at 60 fps the game's first frame comes after at most about 13 s, not the 37 s noted earlier (that figure was from an older build). Fast boot is therefore not the bottleneck; per-second audio logs show the ring empty (0 held, ~32000 dropped a second) only because the run was muted.
+
+## Targeted protocol reply (17:40)
+
+ Re-sent protocol answered from existing dumps (no new run): A = no backend flip (gx_transform.c read_projection 145-161, gx_draw.c apply_viewport 320-325; 68.8 deg is the FOV, camera OBJ pitch 20.8 deg); A2 terrain inputs dim, not zero (vertex colours 0.12-0.27, material 232637ff); B = group loads 2510148f/25100920 get world list ptr 0 count 0 in ViD (b_LoadGeneric 8009d90c -> RegisterWorlds), pivot trigger unmoved. Next single test: find what fills r8/r9 (25100dd4/80cdf8f4) for WOR_LoadGroup_C.
