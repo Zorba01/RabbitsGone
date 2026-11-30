@@ -269,3 +269,6 @@ The module's mangled C++ names sit in one string table in guest RAM (about 80c10
 
 ## 02:58 Trace hooks for module functions are unreliable
 The profile counts f_c010e350 (EVE_IsTrackRunning script) at 494,840 runs, but a trace build hooking even the known-running camera function c027b214 printed no tally lines. Earlier 'never runs' results for module EVE functions are therefore not trustworthy; use profile.txt counts instead.
+
+## 03:03 Profile check
+Profile holds 1,244 module functions; the hottest (+3213c0, +2ba7c, +328030, +246fcc) run millions of times, so the script engine is busy. Next: map +10e350 callers and the CUSTO_Camera state loop by ordinal, then compare with Dolphin at the end of the pile art.
