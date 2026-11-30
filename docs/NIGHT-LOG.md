@@ -325,3 +325,7 @@ Keyed at run time (stuck_trig in debug.c), the stuck trigger is called about 120
 ## The pivot never moves and is never PosSet (06:40)
 
  OBJ_PosGet_C reads x,y,z from *(obj)+128..136 (recomputing through f_8015858c when obj+24 bit 0x8000000 is set). The pivot OBJ 80dc16d0 reads (1046.12, 1108.59, -977.2) every call and flag24 stays 40401c01 (clean). Hooks on OBJ_PosSet_C and OBJ_PosSetCut_C never fire for it in 330 s. So the pivot (probably the cart/player) is parked at a far world position and nothing moves it into the trigger volumes. Next: find what should place/move it (physics or a cart-start script) by tallying OBJ_MatrixSet / MDF / physics natives on this obj; compare with Dolphin where the same obj moves.
+
+## No position native touches the pivot (06:50)
+
+ Hooked OBJ_PosSet_C, PosSetCut_C, LocalPosSet_C, local_PosSet_C, RestoreInitPos_C and RotationSetM44_C: none is ever called on the pivot object 80dc16d0 in 330 s. If it should move, module code writes its position block directly (or it is meant to be set by a level-start script that never runs). Next: scan the 134 running scripts for ones that should own this object (cart start), or add a store watch on 80df24a4+128 to name the writer in Dolphin vs ours.

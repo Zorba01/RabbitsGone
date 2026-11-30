@@ -214,7 +214,7 @@ void debug_trace_call(unsigned address) {
       if (rd32(c + 1128) == 1 && !stuck_trig) stuck_trig = c + 1132;
     }
   }
-  if (address == 0x80162744u || address == 0x80162840u) {
+  if (address == 0x80162744u || address == 0x80162840u || address == 0x801623f0u || address == 0x80162658u || address == 0x80161fa8u || address == 0x801616acu) {
     static int sn;
     if (pivot_obj && cpu.r[3] == pivot_obj && sn++ < 20) {
       union { uint32_t u; float f; } x, y, z; x.u = rd32(cpu.r[4]); y.u = rd32(cpu.r[4] + 4); z.u = rd32(cpu.r[4] + 8);
