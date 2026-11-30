@@ -254,3 +254,6 @@ Tally of the MDF natives over 200 s: OBJ_MDFGet 293k calls, MDF_Setf 17k, MDF_Co
 
 ## Wake-up 02:08: MDF_Setf callers
 Only 7 distinct (caller, key, index) combinations of MDF_Setf in 200 s: five on one modifier 900a58d4 (keys 3 and 6, values 0/1, from module callers 8091c460-8091d850) and one on 90b54f98 (key 0, index 7, value -3, caller 80b8ce00). So the 17k calls are a few modifiers toggled repeatedly, not a camera/follow setup. Nothing sets a camera pose by modifier either. The camera object seems to stay at its initial state because whatever should place it (a level-start event in the script chain) never fires. Next: look for the script that runs once at level start in Dolphin's order (GST_HUD_Init, PJ_Rabbidz init) and check which of the module's init-time script functions never ran in ours versus Dolphin.
+
+## Wake-up 02:15: 15-minute run
+Ran the clean build for 900 s with the scripted driver (A pressed and nunchuk shaken every few seconds in the level). It stayed in the night-sky scene the whole time; screenshots at 334 s and 898 s differ by only 737 pixels (of about 920k). So this is not a slow cutscene that needs more time: the sequence never advances. Next: use the previously found script list to check which script waits on something (GST_Objective_Wait loops 670 times) and read its condition from the translated module code.
