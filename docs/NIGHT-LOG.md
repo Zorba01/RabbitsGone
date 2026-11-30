@@ -448,3 +448,8 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 ## TrigTest items (this wake-up)
 - The TrigTest_PivotInBV evaluator only ever iterates 2 distinct ZDEs (905eb7a0 box -26.8..2.0 / -15..6.3, 911a29e8 box -7..6.3 / -10..8.7, owner position about (530,126)): neither is near the pivot (1046,1108,-977), so every test is 0. The list returned by import 607 (list 80f0ea30) holds stale or wrongly placed volumes; Dolphin's equivalent list is still unread.
 - Scripted Dolphin run (ddrive.py) stalls at 9 objects for 10 minutes and its screenshots grab the wrong window: Dolphin driving is not reliable now; use a savestate or the GDB stub next.
+
+## Wake-up 21:20: list objects and script-object diff
+- f_c022c810's 'list' (r29) is a per-object record holding one ZDE; each TrigTest instance tests only its own object's ZDE. Only 2 distinct ZDEs reach the overlap test (owner far from the pivot).
+- Fresh MEM1 dump of ours in the stuck scene (dumped from the title DLL after 30000 overlap tests) vs the Dolphin alley dump (dol.bin): 337 vs 333 script objects (vtable 8052dd38). Field +1 flags: Dolphin has 300 with 0xf, ours 296; field +2 zero in 112 vs 108. The 4 missing objects are of the plain type (+1 = 0xf, +2 = 0). Their +3 ids look hash-like (Dolphin-only: 10112, 3, 5, 31635, 65363; ours-only: 1736, 24464, 7199, 36642). Heap pointers differ between runs, so +6/+7 comparisons are noise.
+- Next: identify the 4 objects by the data they point at (name hash/ZDE) in dol.bin, then find which script load creates them.
