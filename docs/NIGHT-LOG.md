@@ -422,3 +422,6 @@ Float scan of dol.bin (Dolphin, alley) vs ours.bin: both contain (1046.1, 1108.6
 
 ## 18:50 Re-read of lines 66-163: where the world could be switched
 Ours makes exactly 3 group loads (2510148f, 25100920, 60001c2c) and one FlushList, all from module 809e6xxx before the pile art; no WOR_Load*/CAM_*/MGM_* native runs afterwards. If Dolphin issues a further load/flush after the pile art (alley world), ours never reaches the script that asks for it. Untested: Dolphin-side count of calls to 8016ad28/8016af4c/8016ae2c (log-breakpoints with the Dolphin debugger). Next: set log-breakpoints on those three plus WOR_FlushList in Dolphin and play to the alley; if extra calls appear, the caller address names the script that ours never runs.
+
+## ZdePivotCollide results (sampled 1/3000)
+Sampled 72 results: 7 ZDEs (905e8e48 905e964c 905e9c9c 905ec370 905edb18 911a5154 911a6cc8) always return 0; 905e86f4 returned 1 once. Next: compare these ZDEs' type/size/owner matrix with Dolphin to see whether the pivot is truly outside.
