@@ -333,3 +333,7 @@ Keyed at run time (stuck_trig in debug.c), the stuck trigger is called about 120
 ## Phase 1 data dump in the stuck 0 M scene (07:20)
 
  Frame dump (9406 draws): 9395 use projection regs 0.8222 0 -1.4617 0 -0.0000 -0.0500 kind 0 (perspective; y scale negative, vertical FOV 2*atan(1/1.4617)=68.8 deg, so the '69 degrees' may be the FOV, not a pitch); viewport regs 320 -228 2^24 662 570 2^24 (GXSetViewport 0 0 640 456 near 0 far 1; height negative as on hardware); 2D uses ortho kind 1. Camera OBJ rotation (CAM_ViewMatrixSet_C) = Rx of 20.8 deg (components 0.3548/0.9355), yaw 0.3 deg; 69.2 deg is acos(0.3548). Draw 129: position matrix translation (841.8, 583.8, -1309.3), vertex colours 0.12-0.27, material 232637ff, so terrain inputs are dim, not zero. Backend: gx_transform.c read_projection (145-161) uses GX formulas as is, gx_draw.c apply_viewport (320-325) negates the viewport y scale (half_height), Vulkan negative viewport height: no extra flip found. State: WOR_IsLoading_C polled ~200/s, MSSG_Push/SetNull 5.6k, CAM view natives every frame, WPADRead 19k calls, pivot still unmoved.
+
+## Forced ZDE_ZdePosOverlap_C = 1 test (07:40)
+
+ Patched f_80155514 to return 1, repacked the title, ran 300 s: still the same night Earth scene with 0 M, no Hold A. So the pivot-in-volume test is not the only gate; the scene itself (camera, terrain, start trigger) is wrong before that. Patch reverted, clean build restored.
