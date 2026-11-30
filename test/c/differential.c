@@ -7,10 +7,12 @@
 #include "differential.h"
 #include "interp.h"
 
+#ifndef _WIN32
 Cpu cpu;
+int interrupt_budget;
+#endif  // On Windows win_compat.c puts both at fixed addresses.
 // Outside memory, guest_memory.c opens a zero page, and would name it in gaps.txt.
 void gap_hit(const char *id, uint32_t detail) { (void)id; (void)detail; }
-int interrupt_budget;
 int title_counts_work;  // Off: these titles' checks count themselves.
 
 // Everything guest code can do apart from registers and memory.
@@ -137,7 +139,7 @@ static uint8_t *windows[WINDOWS];
 #define MEM2_WINDOW 0x100000u
 
 typedef struct {
-  Cpu cpu;
+  Cpu cpu_state;
   Effects effects;
   uint8_t memory[WINDOWS][WINDOW_BYTES];
 } Snapshot;
@@ -148,14 +150,14 @@ static Snapshot start_state, first, second;
 static int memory_in_use;
 
 static void capture(Snapshot *to) {
-  to->cpu = cpu;
+  to->cpu_state = cpu;
   to->effects = effects;
   if (!memory_in_use) return;
   for (int i = 0; i < WINDOWS; i++) memcpy(to->memory[i], windows[i], WINDOW_BYTES);
 }
 
 static void restore(const Snapshot *from) {
-  cpu = from->cpu;
+  cpu = from->cpu_state;
   effects = from->effects;
   if (!memory_in_use) return;
   for (int i = 0; i < WINDOWS; i++) memcpy(windows[i], from->memory[i], WINDOW_BYTES);
@@ -228,25 +230,25 @@ static int compare(const char *name, uint32_t word, int state, int any_nan) {
   if (!memcmp(&first, &second, memory_in_use ? sizeof first : offsetof(Snapshot, memory))) return 0;
   int found = 0;
 #define SAME(field, index, a, b) do { if ((uint64_t)(a) != (uint64_t)(b)) { report(name, word, state, field, index, a, b); found++; } } while (0)
-  for (int i = 0; i < 32; i++) SAME("r", i, first.cpu.r[i], second.cpu.r[i]);
+  for (int i = 0; i < 32; i++) SAME("r", i, first.cpu_state.r[i], second.cpu_state.r[i]);
   for (int i = 0; i < 64; i++) {
-    uint64_t a = double_bits(i < 32 ? first.cpu.f[i] : first.cpu.p[i - 32]);
-    uint64_t b = double_bits(i < 32 ? second.cpu.f[i] : second.cpu.p[i - 32]);
+    uint64_t a = double_bits(i < 32 ? first.cpu_state.f[i] : first.cpu_state.p[i - 32]);
+    uint64_t b = double_bits(i < 32 ? second.cpu_state.f[i] : second.cpu_state.p[i - 32]);
     if (a == b) continue;
     if (any_nan && nan_bits(a) && nan_bits(b)) nan_only_differences++;
     else { report(name, word, state, i < 32 ? "f" : "p", i & 31, a, b); found++; }
   }
-  for (int i = 0; i < 8; i++) SAME("cr", i, first.cpu.cr[i], second.cpu.cr[i]);
-  SAME("lr", 0, first.cpu.lr, second.cpu.lr);
-  SAME("ctr", 0, first.cpu.ctr, second.cpu.ctr);
-  SAME("ca", 0, first.cpu.ca, second.cpu.ca);
-  SAME("so", 0, first.cpu.so, second.cpu.so);
-  SAME("ov", 0, first.cpu.ov, second.cpu.ov);
-  SAME("xer_string", 0, first.cpu.xer_string, second.cpu.xer_string);
-  SAME("msr", 0, first.cpu.msr, second.cpu.msr);
-  SAME("fpscr", 0, first.cpu.fpscr, second.cpu.fpscr);
-  for (int i = 0; i < 1024; i++) SAME("spr", i, first.cpu.spr[i], second.cpu.spr[i]);
-  for (int i = 0; i < 16; i++) SAME("sr", i, first.cpu.sr[i], second.cpu.sr[i]);
+  for (int i = 0; i < 8; i++) SAME("cr", i, first.cpu_state.cr[i], second.cpu_state.cr[i]);
+  SAME("lr", 0, first.cpu_state.lr, second.cpu_state.lr);
+  SAME("ctr", 0, first.cpu_state.ctr, second.cpu_state.ctr);
+  SAME("ca", 0, first.cpu_state.ca, second.cpu_state.ca);
+  SAME("so", 0, first.cpu_state.so, second.cpu_state.so);
+  SAME("ov", 0, first.cpu_state.ov, second.cpu_state.ov);
+  SAME("xer_string", 0, first.cpu_state.xer_string, second.cpu_state.xer_string);
+  SAME("msr", 0, first.cpu_state.msr, second.cpu_state.msr);
+  SAME("fpscr", 0, first.cpu_state.fpscr, second.cpu_state.fpscr);
+  for (int i = 0; i < 1024; i++) SAME("spr", i, first.cpu_state.spr[i], second.cpu_state.spr[i]);
+  for (int i = 0; i < 16; i++) SAME("sr", i, first.cpu_state.sr[i], second.cpu_state.sr[i]);
   for (int w = 0; w < WINDOWS && memory_in_use; w++) {
     for (uint32_t at = 0; at < WINDOW_BYTES; at++) SAME("memory", (int)at, first.memory[w][at], second.memory[w][at]);
   }

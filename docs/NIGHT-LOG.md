@@ -390,3 +390,6 @@ Instrumented b_LoadGeneric: for group 2510148f, FlushWorlds returned 1 and Regis
 
 ## Differential approach start (17:50)
 Upstream Zontex/wii-recomp has no commits beyond our base (f4b48b4): no upstream fix to pull. Repo's test_recomp_differential.py (translated vs interpreter per instruction) does not compile on Windows clang (test harness build error), so the CPU-family differential has not run. A Dolphin trace comparison still needs a hand-driven Dolphin run past the name-entry keyboard (scripted input cannot).
+
+## CPU differential on Windows (17:58)
+test_recomp_differential.py now builds and runs on Windows clang (win_compat.c plus the forced win_compat.h include; harness field renamed so the Windows cpu macro does not clash). Result: OK, translated code and interpreter agree on every instruction family tried. Per-instruction translation errors are unlikely to be the level-1 cause; next lead is Dolphin vs ours from boot to the pile art.

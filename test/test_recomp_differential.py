@@ -25,6 +25,10 @@ RUNTIME = HERE.parent / "recomp/runtime"
 # The same meaning as the game's own build. Only the optimization differs, to compile quickly.
 FLAGS = ["-w", "-O1", "-fno-strict-aliasing", "-fwrapv", "-fsigned-char", "-ffp-contract=off",
          f"-I{RUNTIME}", f"-I{HERE / 'c'}"]
+WINDOWS_SOURCES = []
+if sys.platform == "win32":  # The same stand-ins for the POSIX calls that the console's build uses.
+    FLAGS += [f"-I{RUNTIME / 'win'}", "-include", str(RUNTIME / "win/win_compat.h")]
+    WINDOWS_SOURCES = [str(RUNTIME / "win_compat.c"), "-lwinmm"]
 SEED = 20261102
 FORMS_PER_NAME = 10
 STATES = 200
@@ -569,7 +573,7 @@ def run_differential(cases, folder, with_programs=True, translate=emit, states=S
     generated.write_text(source)
     program = Path(folder) / "differential"
     subprocess.run(["clang", str(generated), str(HERE / "c/differential.c"), str(RUNTIME / "interp.c"), str(RUNTIME / "quantized.c"),
-                    str(RUNTIME / "guest_memory.c"), str(RUNTIME / "memory_watch.c"), *FLAGS, "-lm", "-o", str(program)], check=True, capture_output=True, text=True)
+                    str(RUNTIME / "guest_memory.c"), str(RUNTIME / "memory_watch.c"), *WINDOWS_SOURCES, *FLAGS, "-lm", "-o", str(program)], check=True, capture_output=True, text=True)
     result = subprocess.run([str(program), str(states)], capture_output=True, text=True, timeout=120)
     if result.returncode:
         raise RuntimeError(f"the driver failed ({result.returncode}): {result.stdout[-2000:]}{result.stderr[-2000:]}")
