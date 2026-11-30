@@ -444,3 +444,7 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 ## TrigTest wrapper decoded (m0 base 80864a60)
 - 80a92ec8 = f_c022e468 (m0_cold0098.c) -> f_c022c810: up to 5 items; import 607 list lookup, 650 = f_801711f0 (validity, always nonzero 60k/60k), 651 = f_80155514 = tail call to b_ZdePivotCollide. 651 returns 0 every time (60k/60k) for pivot (1046,1108,-977); item ZDEs e.g. 911a2928, 905ec5e0 are far away. So volume test right; the ZDE items fetched by import 607 (list 80f0ea30, idx 0..) are not the ones near the pivot, or their positions are stale. Next: compare ZDE list contents with Dolphin.
 - Checked coordinator lead: no unknown-target/interpreter-fallback/unresolved-HLE messages in a 400 s run (only 2 speaker gaps).
+
+## TrigTest items (this wake-up)
+- The TrigTest_PivotInBV evaluator only ever iterates 2 distinct ZDEs (905eb7a0 box -26.8..2.0 / -15..6.3, 911a29e8 box -7..6.3 / -10..8.7, owner position about (530,126)): neither is near the pivot (1046,1108,-977), so every test is 0. The list returned by import 607 (list 80f0ea30) holds stale or wrongly placed volumes; Dolphin's equivalent list is still unread.
+- Scripted Dolphin run (ddrive.py) stalls at 9 objects for 10 minutes and its screenshots grab the wrong window: Dolphin driving is not reliable now; use a savestate or the GDB stub next.
