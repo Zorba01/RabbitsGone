@@ -248,3 +248,6 @@ Widened the camera-object trace to match the OBJ pointer and the three pointers 
 
 ## Wake-up 01:56: the camera OBJ is the script's own object
 Import indexes in module code are site index + 5 (ViewMatrixSet is site 809 / import 814). Import 601 is site 596 = SCR_ObjMe_C, so SCamera's camera OBJ is the object the camera script itself is attached to. Its pose therefore has to be driven by modifiers (MDF) attached to that object or by other scripts calling OBJ_PosSet on it; nothing else wrote it (previous entries). Next: list the camera OBJ's modifiers (OBJ_MdfCountGet / OBJ_MdfByRankGet / MDF_GetType are in the site table) and compare their count and types with Dolphin's copy of the same object.
+
+## Wake-up 02:00: modifiers are busy
+Tally of the MDF natives over 200 s: OBJ_MDFGet 293k calls, MDF_Setf 17k, MDF_ControlApplySet 11k, MDF_ControlRenderSet 11k, MDF_Seti 5.5k, MDF_Setv 207, OBJ_MdfByRankGet 5; MDF_GetType/IsApply/Reinit/OwnerGet are never called. So scripts keep driving modifiers (control apply/render toggles, float settings) as in a live level; the missing piece is not 'no modifier activity'. Next: log MDF_Setf/Setv arguments (modifier id, key, value) per object to see which ones drive the camera and what value they set, and compare with Dolphin by dumping the same OBJ's modifier list.
