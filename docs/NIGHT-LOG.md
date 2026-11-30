@@ -275,3 +275,6 @@ Profile holds 1,244 module functions; the hottest (+3213c0, +2ba7c, +328030, +24
 
 ## 03:20 Module hooks do work; a script polls an event track forever
 The earlier empty tallies were just runs shorter than the time to reach the level. A 330 s run shows c027b214 (camera script) runs exactly once, while c010e350 (EVE_IsTrackRunning wrapper) is called about 370 times a second without end. So a script is waiting for an event track that never finishes, and nothing else moves the camera. Next: find who calls c010e350 and which track id it asks about, and why that track never ends (its timeline needs a clock, a movie or a trigger).
+
+## 03:35 Who polls
+Per-call trace: c010e350 is polled by exactly five script objects (r3 8138244c, 813b3ba4, 813b51c8, 813b67ec, 813bd888), always from lr 80115ebc, r4=1, about 800 calls each in the first 4000 - all five wait on an event track and none ever sees it end. c027b214 (camera) runs once from the same caller. Next: read each object's track id/timeline struct (+0..+0x40 of those r3 values) and see what clock or trigger advances it. dist is rebuilt clean.
