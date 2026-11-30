@@ -128,6 +128,10 @@ void store_watch_hit(uint32_t a, uint32_t v) {
   if (n++ < 40) fprintf(stderr, "storewatch %08x = %08x lr %08x thread %08x at %.2f\n", a, v, cpu.lr, rd32(CURRENT_THREAD), (double)time_base() / 60750.0);
 }
 void debug_trace_call(unsigned address) {
+  if (address == 0x8016ad28u || address == 0x8016ac24u || address == 0x8016af4cu || address == 0x8016bd84u) {  // WOR_LoadGroup/LoadList/LoadGroupMask/FlushList natives.
+    fprintf(stderr, "worload %08x args %08x %08x %08x %08x lr %08x at %.2f\n", address, cpu.r[3], cpu.r[4], cpu.r[5], cpu.r[6], cpu.lr, (double)time_base() / 60750.0);
+    return;
+  }
   if (address == 0x80116004u) {  // SCR::Apply: the name of each script object, the first time it runs.
     static uint32_t known[512];
     static int known_count;

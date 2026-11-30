@@ -337,3 +337,7 @@ Keyed at run time (stuck_trig in debug.c), the stuck trigger is called about 120
 ## Forced ZDE_ZdePosOverlap_C = 1 test (07:40)
 
  Patched f_80155514 to return 1, repacked the title, ran 300 s: still the same night Earth scene with 0 M, no Hold A. So the pivot-in-volume test is not the only gate; the scene itself (camera, terrain, start trigger) is wrong before that. Patch reverted, clean build restored.
+
+## World load calls in ours (07:55)
+
+ Hooked WOR_LoadGroup_C/LoadList_C/LoadGroupMask_C/FlushList_C (debug.c, worload lines). In the first 120 s: LoadGroup(2510148f,0,25100dd4,80cdf8f4) from 809e6bd0, LoadGroup(25100920,1,25100dd4,0) from 809e6d9c, LoadGroupMask(60001c2c,1,25100dd4,80ce0a7c) from 809e6d88, FlushList twice from 809e6e54. All callers are in module code 809e6xxx (a level-start script). Group ids 2510148f / 25100920 / 60001c2c are the level worlds being asked for, so the request does happen. Next: in Dolphin read the world list (806db15c family) after the band cutscene and compare which group ids are present; check whether ours resolves 25100920 to a real world (file lookup in RGH.BF) or silently finds nothing.
