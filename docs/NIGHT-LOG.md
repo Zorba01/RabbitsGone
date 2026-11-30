@@ -239,3 +239,6 @@ Dolphin has about 496 object-layout matrices against 14 in ours, but the heap na
 
 ## Wake-up 01:33: only four CAM natives run
 Tally over 240 s of all 16 CAM_*_C natives: only ViewMatrixSet (6400), ViewFocalSet (6400), ViewPosGet (7200) and View2Dto3D (5000) are ever called. No script sets camera position or orientation directly, so the camera pose must come from the camera OBJ being moved by the object system (hierarchy/father or an update step), which never happens in ours.
+
+## Wake-up 01:41: no hierarchy link for the camera
+OBJ_HieSetFather_C ran only 3 times in 200 s (children 80e5d614, 80dc0f80, 80dc0968, none the camera OBJ 80dc0aa0 / 80e5d440), so the camera is never parented to the cart or anything else. The camera OBJ is also replaced once (80dc0aa0 then 80e5d440, set from different callers), so the second one is the level camera, created by module code and never moved. Next: find what moves a camera OBJ in Dolphin (hierarchy or a per-frame update call) and which step is skipped in ours.
