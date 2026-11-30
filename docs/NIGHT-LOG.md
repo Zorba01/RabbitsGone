@@ -457,3 +457,7 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 ## Wake-up 21:40: object kinds
 - Grouping the 337 vs 333 script objects by the sub-structure pointers at +9..+12 does not isolate a missing kind: the pointers are heap addresses that shift between runs (e.g. 80f3a978 x80 in Dolphin vs 80e75f10 x80 in ours), and the +3 ids are hashes. Object-by-pointer diffing is a dead end; do not repeat.
 - Next: compare by behaviour, not memory: log the sequence of script-load calls (names/hashes passed to the script/world loader) from boot to the pile art in both, and diff the sequences.
+
+## Wake-up 21:44: string diff of memory
+- ASCII strings in the Dolphin alley dump vs our stuck-scene dump differ only in script-variable names (pool order) and freed sound-stream names (*.sns in freed heap); no level, world or group name is present in one and missing in the other. Memory snapshots cannot show the missing level load; stop snapshot diffing.
+- Next (needs Dolphin working): a call trace of the script and world loaders from boot in both.
