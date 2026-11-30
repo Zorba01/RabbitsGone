@@ -425,3 +425,6 @@ Ours makes exactly 3 group loads (2510148f, 25100920, 60001c2c) and one FlushLis
 
 ## ZdePivotCollide results (sampled 1/3000)
 Sampled 72 results: 7 ZDEs (905e8e48 905e964c 905e9c9c 905ec370 905edb18 911a5154 911a6cc8) always return 0; 905e86f4 returned 1 once. Next: compare these ZDEs' type/size/owner matrix with Dolphin to see whether the pivot is truly outside.
+
+## Pivot volume test works (instrumented, 400 s run)
+ZDE 905df8d4 (sphere, radius 20, centre 0.7/4.0/0.03 from the pivot) returns 1, so ZdePivotCollide itself is correct and the pivot IS inside a volume. The other 7 sampled ZDEs are 24-1000 units away and correctly return 0. Ruled out: float/paired-single path of the volume test. Next: what the script does after the test returns 1 (the caller of ZDE_ZdePosOverlap and the event it should raise).
