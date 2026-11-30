@@ -214,6 +214,19 @@ void debug_trace_call(unsigned address) {
       if (rd32(c + 1128) == 1 && !stuck_trig) stuck_trig = c + 1132;
     }
   }
+  if (address == 0xc022c810u) {
+    static int pfn;
+    if (pfn++ % 3000 == 7) {
+      uint32_t a = rd32(cpu.r[5]), b = rd32(cpu.r[6]);
+      fprintf(stderr, "pivotfn A %08x B %08x flags %u %u %u\n", a, b, cpu.r[7], cpu.r[8], cpu.r[9]);
+      for (int k = 0; k < 2; k++) {
+        uint32_t o = k ? b : a;
+        fprintf(stderr, " %s:", k ? "B" : "A");
+        for (int d = 0; d < 0x100; d += 4) { union { uint32_t u; float f; } v; v.u = rd32(o + d); fprintf(stderr, " %02x:%g", d, v.f); }
+        fprintf(stderr, "\n");
+      }
+    }
+  }
   if (address == 0xc010e350u) {  // The five objects polling an event track: what they hold.
     static uint32_t done[8];
     static int dn;

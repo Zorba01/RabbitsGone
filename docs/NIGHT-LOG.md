@@ -317,3 +317,7 @@ Keyed at run time (stuck_trig in debug.c), the stuck trigger is called about 120
 ## Pivot object not found by call order (05:55)
 
  Pairing the last OBJ_PosGet_C call with the next ZdePosOverlap_C call does not work: the PosGet destination (806d6a68) is 12 bytes before the zde point (806d6a74), so the pivot position is read by a separate call (PosGet 320k vs zde 19k). Next: hook the module function f_c022c810 itself and print *r5 (the pivot OBJ) and its position fields, rather than guessing from natives.
+
+## Pivot function arguments (06:20)
+
+ f_c022c810 is called with *r5 = 80dc16d0 (the pivot object, same every time) and *r6 = a different volume owner each call (80f18320, 80f175b8, ...), flags 0 0. The pivot object's word at +0x18 reads as a float that keeps changing (12.0, 192.1, 3.0 between samples), so it is a live value, not a static placement; OBJ_PosGet reads the position through a pointer, not from these words. Next: follow the pointer inside 80dc16d0 that OBJ_PosGet_C dereferences (disassemble 80161bb4) and print that matrix.
