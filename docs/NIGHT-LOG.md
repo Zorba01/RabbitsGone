@@ -416,3 +416,6 @@ Signature of the data behind word6 of each class-15 object (heap pointers masked
 
 ## 18:35 scrnew creator counts
 Traced build (SCR_New hook) ran: keys are address^lr, ~200+ creations by ~70 distinct AI2CPP callers (e.g. 00b7e334=20, 00bf84d0=19, 00868674=19). No Dolphin per-caller numbers to diff; not a usable lead without a Dolphin-side count. Note: a copied exe+wrd needs the 5 DLLs beside it or it exits silently (that hung drive_tr for 25 min). Clean build restored to dist.
+
+## 18:45 Pivot is at the same place in Dolphin
+Float scan of dol.bin (Dolphin, alley) vs ours.bin: both contain (1046.1, 1108.6, -977) triples at the same addresses (806d55b4.., 806d581c, 806d5870, 806d594c). So the pivot being parked at that position is NORMAL; in Dolphin it sits inside the alley's trigger volumes, in ours the ZDEs it is tested against belong to the wrong (Earth) world. This overturns the 'pivot never moves' lead: the fault is which world/ZDEs are active, not the pivot. Next: find the world-activate/switch call (WOR_*_C that selects the active world after LoadGroup) and compare which world id Dolphin selects.
