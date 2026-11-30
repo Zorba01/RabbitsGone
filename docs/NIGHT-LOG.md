@@ -272,3 +272,6 @@ The profile counts f_c010e350 (EVE_IsTrackRunning script) at 494,840 runs, but a
 
 ## 03:03 Profile check
 Profile holds 1,244 module functions; the hottest (+3213c0, +2ba7c, +328030, +246fcc) run millions of times, so the script engine is busy. Next: map +10e350 callers and the CUSTO_Camera state loop by ordinal, then compare with Dolphin at the end of the pile art.
+
+## 03:20 Module hooks do work; a script polls an event track forever
+The earlier empty tallies were just runs shorter than the time to reach the level. A 330 s run shows c027b214 (camera script) runs exactly once, while c010e350 (EVE_IsTrackRunning wrapper) is called about 370 times a second without end. So a script is waiting for an event track that never finishes, and nothing else moves the camera. Next: find who calls c010e350 and which track id it asks about, and why that track never ends (its timeline needs a clock, a movie or a trigger).
