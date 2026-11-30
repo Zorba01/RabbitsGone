@@ -353,3 +353,6 @@ Keyed at run time (stuck_trig in debug.c), the stuck trigger is called about 120
 ## The level worlds do load (08:45)
 
  Interleaving WII_RECOMP_DISC_LOG reads with the load calls: LoadGroup 2510148f finishes synchronously after about 50 disc reads, LoadGroup 25100920 (async, thread) reads about 113 chunks before its FlushList, and LoadGroupMask 60001c2c reads about 118 chunks. So the group loads do pull data off the disc and complete; 'no level load' is not the difference. The level is loaded but its objects are not placed or its picture is wrong (pivot static, ~86 script objects against Dolphin's 335). Next: compare what the loaded groups contain (object/script creation after LoadList_End) with Dolphin's 335 script objects.
+
+## Script object creation (SCR_New/SCR_TaskAdd_C)
+Our run makes 200-249 calls to SCR_New/TaskAdd_C within 200 s, from about 70 distinct module callers, so the level scripts do spawn objects. The Dolphin count of ~335 is a vtable scan, not comparable call-for-call. Next: compare per-caller counts with Dolphin at the same moment.

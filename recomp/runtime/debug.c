@@ -128,6 +128,15 @@ void store_watch_hit(uint32_t a, uint32_t v) {
   if (n++ < 40) fprintf(stderr, "storewatch %08x = %08x lr %08x thread %08x at %.2f\n", a, v, cpu.lr, rd32(CURRENT_THREAD), (double)time_base() / 60750.0);
 }
 void debug_trace_call(unsigned address) {
+  if (address == 0x801c7d48u || address == 0x80136974u) {  // SCR_New / SCR_TaskAdd_C: who creates script objects, counted per caller.
+    static uint32_t key[256]; static long cnt[256]; static int nk; static long total;
+    uint32_t id = address ^ cpu.lr; int k;
+    for (k = 0; k < nk; k++) if (key[k] == id) break;
+    if (k == nk && nk < 256) key[nk++] = id;
+    if (k < 256) cnt[k]++;
+    if (++total % 50 == 0 || total < 6) { fprintf(stderr, "scrnew total %ld:", total); for (int q = 0; q < nk; q++) fprintf(stderr, " %08x=%ld", key[q], cnt[q]); fprintf(stderr, "\n"); }
+    return;
+  }
   if (address == 0x8009cd3cu || address == 0x8009d1a0u || address == 0x8009c30cu || address == 0x8009d90cu || address == 0x8009bb18u || address == 0x8009d774u || address == 0x8009b4c4u) {  // ViD load-list steps.
     static int ln; if (ln++ < 200) fprintf(stderr, "vidload %08x args %08x %08x %08x %08x lr %08x\n", address, cpu.r[3], cpu.r[4], cpu.r[5], cpu.r[6], cpu.lr);
     return;
