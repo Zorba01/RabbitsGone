@@ -257,3 +257,6 @@ Only 7 distinct (caller, key, index) combinations of MDF_Setf in 200 s: five on 
 
 ## Wake-up 02:15: 15-minute run
 Ran the clean build for 900 s with the scripted driver (A pressed and nunchuk shaken every few seconds in the level). It stayed in the night-sky scene the whole time; screenshots at 334 s and 898 s differ by only 737 pixels (of about 920k). So this is not a slow cutscene that needs more time: the sequence never advances. Next: use the previously found script list to check which script waits on something (GST_Objective_Wait loops 670 times) and read its condition from the translated module code.
+
+## Wake-up 02:33: no EVE (event track) native is ever called
+Tallied all EVE_* natives (PlayAll, StopAll, ReinitAll, PlayTrack, StopTrack, ReinitTrack, IsTrackRunning) and TRG_* natives over 200 s of the stuck level: zero calls. Event tracks drive cutscene-like sequences (camera moves, spawns, HUD prompts), so a level whose scripts never start a track would sit exactly in the 'nothing happens, scripts loop' state we see. Next: find which script normally calls EVE_PlayAll/PlayTrack at level start (search the module code for imports of these natives via the site table, then find their callers' hashes) and why that script does not reach the call (likely a condition in GST_Objective_Wait or ESM_Loop).
