@@ -345,3 +345,7 @@ Keyed at run time (stuck_trig in debug.c), the stuck trigger is called about 120
 ## ViD load path in ours (08:10)
 
  Hooked the ViD load steps (vidload lines). Each WOR_Load* call runs b_LoadGeneric (8009d90c) -> LoadList_Init -> b_LoadList_FlushWorlds -> RegisterWorlds -> LoadList_Do -> LoadList_End, and completes. But the register/flush calls for group 2510148f and 25100920 get world list pointer 0 and count 0 (args r5=r6=0), while the mask load 60001c2c gets list 80deab84 with count 0xc8 (200). So the two group ids resolve to an empty world list in ours. Next: read the same ViD object (806d9144 +8216.. world list fields) in Dolphin right after the band cutscene and see if the group loads there carry non-empty lists; if so, the table that WOR_LoadGroup_C fills r8/r9 from (args 25100dd4/80cdf8f4) is filled wrongly in ours.
+
+## Correction and disc reads (08:30)
+
+ The empty world lists are normal: WOR_LoadGroup_C (f_8016ad28) always passes list 0 and count 0 to ViD::b_LoadGroup (r6=r8=r9=0), because the group id is resolved inside the loader; only the Mask variant passes a list. So that lead is closed. WII_RECOMP_DISC_LOG=1 over 150 s: 1022 reads; once the stuck scene is reached two 64 KB-chunk streams keep advancing steadily (offsets ee3236c0.. and ee4be3c8..), most likely music/ambience streams, so the disc is serving data and no read is failing. Not yet mapped to files (needs the FST). Next: map the offsets to disc files and check which BF holds the level world for group 25100920, and whether LoadList_Do reads it at all.
