@@ -121,6 +121,7 @@ void stage_add(int stage, uint64_t ticks) {
 // A function built with WII_RECOMP_EMIT_TRACE calls this as it starts: who called it, with
 // what, on which of the game's threads, and when (milliseconds). The first 4,000 calls
 // from the count in WII_RECOMP_TRACE_FROM on are printed.
+static uint32_t stuck_trig;
 void debug_trace_call(unsigned address) {
   if (address == 0x80116004u) {  // SCR::Apply: the name of each script object, the first time it runs.
     static uint32_t known[512];
@@ -210,7 +211,7 @@ void debug_trace_call(unsigned address) {
     static long pn;
     if (pn++ % 3000 < 5) {
       uint32_t c = rd32(cpu.r[3] + 16);
-      fprintf(stderr, "pollstate obj %08x f1128 %08x t+76 %08x +80 %08x +84 %08x mode1356 %08x pt1360 %08x\n", cpu.r[3], rd32(c + 1128), rd32(c + 1208), rd32(c + 1212), rd32(c + 1216), rd32(c + 1356), rd32(c + 1360));
+      if (rd32(c + 1128) == 1 && !stuck_trig) stuck_trig = c + 1132;
     }
   }
   if (address == 0xc010e350u) {  // The five objects polling an event track: what they hold.
@@ -239,7 +240,7 @@ void debug_trace_call(unsigned address) {
       hs[hn++] = h;
       fprintf(stderr, "trigcall trig %08x owner %08x handler %08x arg %08x lr %08x\n", trig, rd32(trig + 76), h, cpu.r[4], cpu.lr);
     }
-    if (trig == 0x813b3fc0u) { static long cn; if (cn++ % 5000 < 2) fprintf(stderr, "stuckcall n %ld trig %08x handler %08x arg %08x lr %08x\n", cn, trig, h, cpu.r[4], cpu.lr); }
+    if (stuck_trig && trig == stuck_trig) { static long cn; if (cn++ % 200 < 1) fprintf(stderr, "stuckcall n %ld trig %08x handler %08x arg %08x lr %08x\n", cn, trig, h, cpu.r[4], cpu.lr); }
     static int tn;
     if (h == 0x80a92ec8u && tn++ < 5) fprintf(stderr, "trigtest trig %08x arg %08x lr %08x\n", trig, cpu.r[4], cpu.lr);
     if (0) {
