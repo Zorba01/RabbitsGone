@@ -359,3 +359,6 @@ Our run makes 200-249 calls to SCR_New/TaskAdd_C within 200 s, from about 70 dis
 
 ## Vtable histogram attempt
 Added a vtable histogram tool for ours and Dolphin. Ours has 100 vtable kinds at the stuck scene. The Dolphin run stayed at 12 script objects for 10 minutes (the scripted inputs did not get it past an early screen), so no like-for-like Dolphin histogram yet. Next: drive Dolphin past the early screen by hand, then diff.
+
+## Dolphin stuck on name entry (08:55)
+Two more scripted Dolphin runs stayed at 12 script objects: Dolphin sits on the Swedish name-entry keyboard (OK at the bottom right) and the click script does not get through it. The earlier 335-object reading came from a run that got past it. A hand-driven Dolphin run (or a save with a name already entered in dolphin-user) is needed for the vtable diff.
