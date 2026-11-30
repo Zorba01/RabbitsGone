@@ -284,3 +284,6 @@ Dumping the five polled objects (new evepoll print in debug.c): the first holds 
 
 ## 03:55 Trigger test contexts
 f_c010e350 is a script state function: with ctx(+16)+5624 = -1 and ctx+1128 != 0 it calls f_c010d3e8(ctx+1132, ctx+1360, ctx+1356) (a volume test) every call and returns 2 (keep waiting) until it passes, then runs follow-up natives and returns 3. Four of the five contexts sit in this state (5624=-1, 1128=1); the first has a countdown (5624=1) that adds 10000 then fires import 285. Next: dump ctx+1132 (volume) and ctx+1360 (point) for the four and compare with the cart/player position.
+
+## 04:05 Trigger descriptor
+ctx+1132 is not a bounding volume but a trigger descriptor: flag 1, type word 0800c2e8, name 'TrigTest_PivotInBV', and only two pointers (+1212 = 80a92ec8, +1260 = 80dc16d0; the latter is near the camera object 80dc0aa0/80e5d440 range), rest zero. So the test compares a pivot of that object against a volume the descriptor names; f_c010d3e8 always answers no. Next: trace f_c010d3e8 (args, result) and read what 80a92ec8 / 80dc16d0 are.

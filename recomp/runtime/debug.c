@@ -217,6 +217,9 @@ void debug_trace_call(unsigned address) {
       for (int k = 0; k < 24; k++) fprintf(stderr, " %08x", rd32(cpu.r[3] + k * 4));
       uint32_t ctx = rd32(cpu.r[3] + 16);
       fprintf(stderr, " | ctx %08x t5624 %08x f1128 %08x f2704 %08x\n", ctx, rd32(ctx + 5624), rd32(ctx + 1128), rd32(ctx + 2704));
+      fprintf(stderr, "evevol %08x vol:", cpu.r[3]);
+      for (int k = 0; k < 56; k++) fprintf(stderr, " %08x", rd32(ctx + 1132 + k * 4 - 4));
+      fprintf(stderr, "\n");
     }
   }
   if (seen++ < from || seen > from + 4000) return;
