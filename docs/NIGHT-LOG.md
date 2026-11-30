@@ -480,3 +480,6 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 
 ## Wake-up 22:24: WOR_MDFGetByID calls
 - New hook (WII_RECOMP_EMIT_TRACE=8016fae8,8016fbb4). A full run to the Earth scene makes only 5 distinct WOR_MDFGetByID_C calls, all from module script code: (0x1d,0) lr 80b054ac, (0x1d,0xd) lr 809218a8, (0x2e,0xa) lr 809300e0, (0x1d,0xc) lr 8091c958 (second one a minute later), (0x28,0xa) lr 80b8cc9c (later still). WOR_MDFGet_C is never called. These are model-file lookups by type/index; with so few, the scripts that would look up the alley's models (and the cart) are not running. Next: map those module lr values to script names (SCR::Apply names) to see which script runs last, and what it waits on.
+
+## Wake-up 22:35: module callers of WOR_MDFGetByID
+- The five callers map to module functions: f_c02a09f4 (lr 80b054ac), f_c00bcbcc (809218a8), f_c00cb64c (809300e0), f_c00b7dc0 (8091c958), f_c0328030 (80b8cc9c). The module has no symbol names, so these are unnamed compiled scripts. Next: instrument entry of those five (WII_RECOMP_EMIT_TRACE with the c0xxxxxx addresses) and print their callers (lr) to find the script wrapper / SCR name that runs each, then find which scripts for the alley/cart are absent.
