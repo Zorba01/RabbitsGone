@@ -222,6 +222,17 @@ void debug_trace_call(unsigned address) {
       fprintf(stderr, "\n");
     }
   }
+  if (address == 0x80117168u) {  // Which handler a called trigger runs.
+    static uint32_t hs[16];
+    static int hn;
+    uint32_t trig = cpu.r[3], h = rd32(trig + 80);
+    int f = 0;
+    for (int k = 0; k < hn; k++) if (hs[k] == h) f = 1;
+    if (!f && hn < 16) {
+      hs[hn++] = h;
+      fprintf(stderr, "trigcall trig %08x owner %08x handler %08x arg %08x lr %08x\n", trig, rd32(trig + 76), h, cpu.r[4], cpu.lr);
+    }
+  }
   if (seen++ < from || seen > from + 4000) return;
   fprintf(stderr, "call %08x from %08x r3 %08x r4 %08x thread %08x at %.2f\n", address, cpu.lr, cpu.r[3], cpu.r[4], rd32(CURRENT_THREAD),
           (double)time_base() / 60750.0);
