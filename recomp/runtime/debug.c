@@ -215,7 +215,8 @@ void debug_trace_call(unsigned address) {
       done[dn++] = cpu.r[3];
       fprintf(stderr, "evepoll %08x:", cpu.r[3]);
       for (int k = 0; k < 24; k++) fprintf(stderr, " %08x", rd32(cpu.r[3] + k * 4));
-      fprintf(stderr, "\n");
+      uint32_t ctx = rd32(cpu.r[3] + 16);
+      fprintf(stderr, " | ctx %08x t5624 %08x f1128 %08x f2704 %08x\n", ctx, rd32(ctx + 5624), rd32(ctx + 1128), rd32(ctx + 2704));
     }
   }
   if (seen++ < from || seen > from + 4000) return;

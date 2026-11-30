@@ -281,3 +281,6 @@ Per-call trace: c010e350 is polled by exactly five script objects (r3 8138244c, 
 
 ## 03:45 c010e350 is not an event-track check
 Dumping the five polled objects (new evepoll print in debug.c): the first holds the ASCII string 'TrigTest_PivotInBV', two others hold small ids (4, 5), two hold 3x4 transform matrices (identity; a small rotation). So c010e350 is a trigger test (is a pivot inside a bounding volume), and the module name-table offset drift made it look like EVE_IsTrackRunning. The level scripts wait for a pivot (cart / player) to enter a trigger volume that never happens, which fits the cart never being placed or moved. Next: find the pivot object tested (field +0x24/+0x28 chain) and its position vs the BV, and who should move it (physics/cart spawn).
+
+## 03:55 Trigger test contexts
+f_c010e350 is a script state function: with ctx(+16)+5624 = -1 and ctx+1128 != 0 it calls f_c010d3e8(ctx+1132, ctx+1360, ctx+1356) (a volume test) every call and returns 2 (keep waiting) until it passes, then runs follow-up natives and returns 3. Four of the five contexts sit in this state (5624=-1, 1128=1); the first has a countdown (5624=1) that adds 10000 then fires import 285. Next: dump ctx+1132 (volume) and ctx+1360 (point) for the four and compare with the cart/player position.
