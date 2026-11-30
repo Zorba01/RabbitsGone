@@ -483,3 +483,6 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 
 ## Wake-up 22:35: module callers of WOR_MDFGetByID
 - The five callers map to module functions: f_c02a09f4 (lr 80b054ac), f_c00bcbcc (809218a8), f_c00cb64c (809300e0), f_c00b7dc0 (8091c958), f_c0328030 (80b8cc9c). The module has no symbol names, so these are unnamed compiled scripts. Next: instrument entry of those five (WII_RECOMP_EMIT_TRACE with the c0xxxxxx addresses) and print their callers (lr) to find the script wrapper / SCR name that runs each, then find which scripts for the alley/cart are absent.
+
+## Wake-up 22:39: who calls the model-lookup scripts
+- All five module functions (f_c02a09f4, f_c00bcbcc, f_c00cb64c, f_c00b7dc0, f_c0328030) are entered from the main DOL script runner (lr 80115ebc, or 809216cc/80921994 inside module code) on the main thread. f_c00b7dc0 then runs every frame (r3 object 80781c6c, r4 80dc2b90) - this is the one live per-frame script in the stuck scene; the others ran once at scene start. Heap addresses change between runs, so the SCR::Apply name hook (80116004) did not match them in a second run. Next: print the script name inside f_c00b7dc0's caller (object+8 string) in the same run instead of matching afterwards.
