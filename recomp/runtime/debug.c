@@ -137,6 +137,10 @@ void debug_trace_call(unsigned address) {
     if (++total % 50 == 0 || total < 6) { fprintf(stderr, "scrnew total %ld:", total); for (int q = 0; q < nk; q++) fprintf(stderr, " %08x=%ld", key[q], cnt[q]); fprintf(stderr, "\n"); }
     return;
   }
+  if (address == 0x8010587cu || address == 0x801058b8u || address == 0x801058e4u || address == 0x8010839cu || address == 0x80106558u) {  // SCR universe create/destroy/apply/reinit.
+    fprintf(stderr, "universe %08x args %08x %08x lr %08x at %.2f\n", address, cpu.r[3], cpu.r[4], cpu.lr, (double)time_base() / 60750.0);
+    return;
+  }
   if (address == 0x8009cd3cu || address == 0x8009d1a0u || address == 0x8009c30cu || address == 0x8009d90cu || address == 0x8009bb18u || address == 0x8009d774u || address == 0x8009b4c4u) {  // ViD load-list steps.
     static int ln; if (ln++ < 200) fprintf(stderr, "vidload %08x args %08x %08x %08x %08x lr %08x\n", address, cpu.r[3], cpu.r[4], cpu.r[5], cpu.r[6], cpu.lr);
     return;
