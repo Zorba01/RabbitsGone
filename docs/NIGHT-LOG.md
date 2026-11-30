@@ -461,3 +461,7 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 ## Wake-up 21:44: string diff of memory
 - ASCII strings in the Dolphin alley dump vs our stuck-scene dump differ only in script-variable names (pool order) and freed sound-stream names (*.sns in freed heap); no level, world or group name is present in one and missing in the other. Memory snapshots cannot show the missing level load; stop snapshot diffing.
 - Next (needs Dolphin working): a call trace of the script and world loaders from boot in both.
+
+## Wake-up 21:48: world callbacks
+- Corrects the 13:25 note: p_Callback_LoadWorld (801693d4), LoadWorldList (801e6240), LoadWorldGroup (801e64d0) run 40 times in a full run (WOG 2510148f first, then WOLs, worlds like 25100de1, 2510148c, WOG 25100920/25100dd4, 60001c2c..., more worlds up to 51006dbb). All are called from 80070ce0 (the load thread).
+- Every one of those 40 ids occurs in both the Dolphin alley dump and ours with the same count, so the same worlds are resident in both. The difference is therefore not which worlds load but what happens after: script object instantiation / activation. Next: trace SCR_New callers (scrnew lines already in debug.c via WII_RECOMP_EMIT_TRACE=801c7d48,80136974) and see which creator never runs in ours.
