@@ -349,3 +349,7 @@ Keyed at run time (stuck_trig in debug.c), the stuck trigger is called about 120
 ## Correction and disc reads (08:30)
 
  The empty world lists are normal: WOR_LoadGroup_C (f_8016ad28) always passes list 0 and count 0 to ViD::b_LoadGroup (r6=r8=r9=0), because the group id is resolved inside the loader; only the Mask variant passes a list. So that lead is closed. WII_RECOMP_DISC_LOG=1 over 150 s: 1022 reads; once the stuck scene is reached two 64 KB-chunk streams keep advancing steadily (offsets ee3236c0.. and ee4be3c8..), most likely music/ambience streams, so the disc is serving data and no read is failing. Not yet mapped to files (needs the FST). Next: map the offsets to disc files and check which BF holds the level world for group 25100920, and whether LoadList_Do reads it at all.
+
+## The level worlds do load (08:45)
+
+ Interleaving WII_RECOMP_DISC_LOG reads with the load calls: LoadGroup 2510148f finishes synchronously after about 50 disc reads, LoadGroup 25100920 (async, thread) reads about 113 chunks before its FlushList, and LoadGroupMask 60001c2c reads about 118 chunks. So the group loads do pull data off the disc and complete; 'no level load' is not the difference. The level is loaded but its objects are not placed or its picture is wrong (pivot static, ~86 script objects against Dolphin's 335). Next: compare what the loaded groups contain (object/script creation after LoadList_End) with Dolphin's 335 script objects.
