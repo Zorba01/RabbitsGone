@@ -122,6 +122,11 @@ void stage_add(int stage, uint64_t ticks) {
 // what, on which of the game's threads, and when (milliseconds). The first 4,000 calls
 // from the count in WII_RECOMP_TRACE_FROM on are printed.
 static uint32_t stuck_trig, pivot_obj;
+uint32_t store_watch;
+void store_watch_hit(uint32_t a, uint32_t v) {
+  static int n;
+  if (n++ < 40) fprintf(stderr, "storewatch %08x = %08x lr %08x thread %08x at %.2f\n", a, v, cpu.lr, rd32(CURRENT_THREAD), (double)time_base() / 60750.0);
+}
 void debug_trace_call(unsigned address) {
   if (address == 0x80116004u) {  // SCR::Apply: the name of each script object, the first time it runs.
     static uint32_t known[512];
@@ -221,8 +226,31 @@ void debug_trace_call(unsigned address) {
       fprintf(stderr, "pivotset %08x lr %08x pos %g %g %g\n", address, cpu.lr, x.f, y.f, z.f);
     }
   }
+  if (address == 0x803e13c0u || address == 0x803e17e0u || address == 0x803e1430u) {
+    static long gn[3];
+    int w = address == 0x803e13c0u ? 0 : address == 0x803e17e0u ? 1 : 2;
+    if (gn[w]++ % 600 == 599) {
+      union { uint32_t u; float f; } v;
+      if (w == 0) {
+        fprintf(stderr, "GXSetProjection lr %08x type %u:", cpu.lr, cpu.r[4]);
+        for (int k = 0; k < 16; k++) { v.u = rd32(cpu.r[3] + k * 4); fprintf(stderr, " %g", v.f); }
+        fprintf(stderr, "\n");
+      } else if (w == 1) {
+        fprintf(stderr, "GXSetViewport lr %08x x %g y %g w %g h %g near %g far %g\n", cpu.lr, cpu.f[1], cpu.f[2], cpu.f[3], cpu.f[4], cpu.f[5], cpu.f[6]);
+      } else {
+        fprintf(stderr, "GXSetProjectionv lr %08x:", cpu.lr);
+        for (int k = 0; k < 7; k++) { v.u = rd32(cpu.r[3] + k * 4); fprintf(stderr, " %g", v.f); }
+        fprintf(stderr, "\n");
+      }
+    }
+  }
+  if (address == 0x80382390u) {
+    static long wn;
+    if (wn++ % 2000 == 0) fprintf(stderr, "WPADRead chan %u buf %08x lr %08x tb %.2fs\n", cpu.r[3], cpu.r[4], cpu.lr, (double)time_base() / 60750000.0);
+  }
   if (address == 0xc022c810u) {
     pivot_obj = rd32(cpu.r[5]);
+    if (!store_watch) store_watch = rd32(pivot_obj) + 128;
     static int pfn;
     if (pfn++ % 3000 == 7) {
       uint32_t a = rd32(cpu.r[5]), b = rd32(cpu.r[6]);
