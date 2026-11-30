@@ -431,3 +431,6 @@ ZDE 905df8d4 (sphere, radius 20, centre 0.7/4.0/0.03 from the pivot) returns 1, 
 
 ## Who hits the pivot volume
 In a 400 s run b_ZdePivotCollide returned 1 only once: zde 905e86f4, caller LR 800c192c = SNK::GetGoPlay (800c1780, 588 bytes). So the pivot-in-volume test is reached from the SNK (rail/cart) code, not from a level script trigger. Next: disassemble/trace SNK::GetGoPlay, find what it checks beyond the volume hit (go flag, state) and compare its object fields with Dolphin.
+
+## SNK::GetGoPlay decoded (800c1780, part0017.c)
+It is a generic script-condition evaluator: switch on byte at cond+0 (cond = this+44): 1 = pivot-in-ZDE (ZDE chosen through f_8015ccc4 list lookup, then b_ZdePivotCollide), 2 = f_801310d8/f_80117070 object test, 3 = halfword at +116, 4 = always true, 5/6 = field +84 nonzero, 7 = flag at [r13-25228]+2600. Bits 8-15 of cond+0 = negate flag (cntlzw trick). So the pivot volume is only one condition kind; the stuck 'go' state may be a different kind (2/3/5/6/7). Next: log type, result and condition address per GetGoPlay call over a 400 s run to see which kinds stay false.
