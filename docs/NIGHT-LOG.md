@@ -413,3 +413,6 @@ Scanning both dumps for vtable 8052dd38: Dolphin 337, ours 333. Per class (word1
 
 ## Class-15 signature diff (18:08)
 Signature of the data behind word6 of each class-15 object (heap pointers masked): the two dumps share almost no signatures (the target holds floats and counters), so it cannot name the 4 extra objects. Dead end; no more memory-pattern diffs of these dumps. Next must use a symbolic route: trace creation of class-15 objects (find the constructor that writes vtable 8052dd38 + class 15, hook it with EMIT_TRACE and log caller LR) in ours and in Dolphin (breakpoint), and compare the creation sequence.
+
+## 18:35 scrnew creator counts
+Traced build (SCR_New hook) ran: keys are address^lr, ~200+ creations by ~70 distinct AI2CPP callers (e.g. 00b7e334=20, 00bf84d0=19, 00868674=19). No Dolphin per-caller numbers to diff; not a usable lead without a Dolphin-side count. Note: a copied exe+wrd needs the 5 DLLs beside it or it exits silently (that hung drive_tr for 25 min). Clean build restored to dist.
