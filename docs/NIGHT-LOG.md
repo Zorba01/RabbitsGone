@@ -8,7 +8,7 @@ Ruled out (do not redo): corrupt disc, old save, hang, Bink, float and paired-si
 
 Facts: ours has 333 script objects at the Earth scene against Dolphin's 337 in the alley; stuck trigger TrigTest_PivotInBV; pivot OBJ static at about (1046, 1108, -977); module code at 80aeb47c is identical in both.
 
-Next: find what creates the Dolphin-only pointer classes 805aa198/805a6db0/805aace0/805a6750 (see the offline class diff entry), then the 4 missing objects, then what each waiting script object waits for.
+Ruled out too: the offline pointer-class diff (805aa198 etc. are OSThread structs, an artefact). Next: diff the 4 extra script objects (vtable 8052dd38) by field contents, then what each waiting script object waits for.
 
 ## Where the game gets to
 
@@ -404,3 +404,6 @@ test_recomp_differential.py now builds and runs on Windows clang (win_compat.c p
 
 ## Offline class diff dol.bin vs ours.bin (17:58)
 Pointer-histogram diff of the two 24 MB dumps (class-like pointers 0x805xxxxx): Dolphin-only targets 805aa198 (34), 805a6db0 (9), 805aace0 (3), 805a6750 (1); ours-heavier 805b3420 (31 vs 16), 805faa20 (18 vs 10). The heuristic is crude (the first word of 805aa198 points at Render__3ViD, 805a6db0 at CleanupThread; likely not all true vtables), so no verdict. Next: identify what writes 805aa198 (a render-list node or a world object) in the translated code, and whether ours ever creates it.
+
+## The Dolphin-only classes are an artefact (17:58)
+805aa198 is the main OSThread (set up in f_8036e910, __OSThreadInit area; 800000e4 current thread equals 805aa198 in BOTH dumps), and 805a6db0 is another thread struct. The histogram heuristic only counted a pointer when the pointed-to words looked like code pointers, which depends on saved register contents in the thread context, so the earlier 'Dolphin-only classes' are not missing objects. Ruled out: the offline pointer-class diff. Next: scan both dumps for the script-object list (vtable 8052dd38) and diff the 4 extra objects by their field contents, not by pointer heuristics.
