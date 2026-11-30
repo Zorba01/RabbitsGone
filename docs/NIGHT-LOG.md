@@ -356,3 +356,6 @@ Keyed at run time (stuck_trig in debug.c), the stuck trigger is called about 120
 
 ## Script object creation (SCR_New/SCR_TaskAdd_C)
 Our run makes 200-249 calls to SCR_New/TaskAdd_C within 200 s, from about 70 distinct module callers, so the level scripts do spawn objects. The Dolphin count of ~335 is a vtable scan, not comparable call-for-call. Next: compare per-caller counts with Dolphin at the same moment.
+
+## Vtable histogram attempt
+Added a vtable histogram tool for ours and Dolphin. Ours has 100 vtable kinds at the stuck scene. The Dolphin run stayed at 12 script objects for 10 minutes (the scripted inputs did not get it past an early screen), so no like-for-like Dolphin histogram yet. Next: drive Dolphin past the early screen by hand, then diff.
