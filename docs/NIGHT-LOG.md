@@ -410,3 +410,6 @@ Pointer-histogram diff of the two 24 MB dumps (class-like pointers 0x805xxxxx): 
 
 ## Script objects by field (18:05)
 Scanning both dumps for vtable 8052dd38: Dolphin 337, ours 333. Per class (word1) all counts equal (15:300 vs 296, 3:19, 13:10, 79:5, 12:2, 1376256:1) except class 15, which has 4 more in Dolphin. Their word2/4/5 are 0 like most others; heap pointers and a running counter in word3 differ in every object, so a field diff is noise. Nothing identifies the 4 objects. Next: name them via the owning script (what each class-15 object's word6 points to is its script data; map word6 addresses to the BF-loaded script ids), or find which level-start native creates class-15 objects and whether ours calls it.
+
+## Class-15 signature diff (18:08)
+Signature of the data behind word6 of each class-15 object (heap pointers masked): the two dumps share almost no signatures (the target holds floats and counters), so it cannot name the 4 extra objects. Dead end; no more memory-pattern diffs of these dumps. Next must use a symbolic route: trace creation of class-15 objects (find the constructor that writes vtable 8052dd38 + class 15, hook it with EMIT_TRACE and log caller LR) in ours and in Dolphin (breakpoint), and compare the creation sequence.
