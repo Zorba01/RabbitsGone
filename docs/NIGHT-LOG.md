@@ -393,3 +393,6 @@ Upstream Zontex/wii-recomp has no commits beyond our base (f4b48b4): no upstream
 
 ## CPU differential on Windows (17:58)
 test_recomp_differential.py now builds and runs on Windows clang (win_compat.c plus the forced win_compat.h include; harness field renamed so the Windows cpu macro does not clash). Result: OK, translated code and interpreter agree on every instruction family tried. Per-instruction translation errors are unlikely to be the level-1 cause; next lead is Dolphin vs ours from boot to the pile art.
+
+## Offline class diff dol.bin vs ours.bin (17:58)
+Pointer-histogram diff of the two 24 MB dumps (class-like pointers 0x805xxxxx): Dolphin-only targets 805aa198 (34), 805a6db0 (9), 805aace0 (3), 805a6750 (1); ours-heavier 805b3420 (31 vs 16), 805faa20 (18 vs 10). The heuristic is crude (the first word of 805aa198 points at Render__3ViD, 805a6db0 at CleanupThread; likely not all true vtables), so no verdict. Next: identify what writes 805aa198 (a render-list node or a world object) in the translated code, and whether ours ever creates it.
