@@ -309,3 +309,7 @@ Keyed at run time (stuck_trig in debug.c), the stuck trigger is called about 120
 ## The pivot test uses ZDE volumes (06:10)
 
  The stuck trigger handler f_c022e468 calls f_c022c810, which loops over up to 5 type-19 children of an object (OBJ_MDFGet_C), checks MDF_IsApply_C, then ZDE_ZdePosOverlap_C against the position from OBJ_PosGet_C. In 330 s: OBJ_PosGet 320k, MDF_IsApply 19.5k, ZdePosOverlap 19.5k (equal, so every applied volume gets an overlap test). Next: print the overlap result and the position/volume to see if the pivot is simply outside the volume.
+
+## The pivot sits far from the volumes (05:30)
+
+ ZdePosOverlap is called from module code 80a912f4 with pos (1046.1, 1108.6, -977.2) against ZDEs whose local centres are small (e.g. -26.8,-15.1,-0.9 / -2.6,-8.2,-11.9 / 8,-1,-1). The z of the pivot drifts by only ~0.1 over 2000 calls, so the pivot is not moving: whatever carries it (the cart/player falling in) is not being driven. Next: find who writes the pivot position (OBJ_PosGet source object) and whether the ZDEs carry a world matrix; compare with Dolphin.

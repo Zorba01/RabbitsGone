@@ -246,6 +246,16 @@ void debug_trace_call(unsigned address) {
     if (0) {
     }
   }
+  if (address == 0x80155514u) {
+    static long zn;
+    if (zn++ % 2000 < 3) {
+      union { uint32_t u; float f; } a, b, c;
+      a.u = rd32(cpu.r[4]); b.u = rd32(cpu.r[4] + 4); c.u = rd32(cpu.r[4] + 8);
+      fprintf(stderr, "zde n %ld zde %08x pos %g %g %g lr %08x\n", zn, cpu.r[3], a.f, b.f, c.f, cpu.lr);
+      for (int o = 0; o < 0x60; o += 4) { union { uint32_t u; float f; } v; v.u = rd32(cpu.r[3] + o); fprintf(stderr, " %02x:%g/%08x", o, v.f, v.u); }
+      fprintf(stderr, "\n");
+    }
+  }
   if (seen++ < from || seen > from + 4000) return;
   fprintf(stderr, "call %08x from %08x r3 %08x r4 %08x thread %08x at %.2f\n", address, cpu.lr, cpu.r[3], cpu.r[4], rd32(CURRENT_THREAD),
           (double)time_base() / 60750.0);
