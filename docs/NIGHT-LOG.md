@@ -419,3 +419,6 @@ Traced build (SCR_New hook) ran: keys are address^lr, ~200+ creations by ~70 dis
 
 ## 18:45 Pivot is at the same place in Dolphin
 Float scan of dol.bin (Dolphin, alley) vs ours.bin: both contain (1046.1, 1108.6, -977) triples at the same addresses (806d55b4.., 806d581c, 806d5870, 806d594c). So the pivot being parked at that position is NORMAL; in Dolphin it sits inside the alley's trigger volumes, in ours the ZDEs it is tested against belong to the wrong (Earth) world. This overturns the 'pivot never moves' lead: the fault is which world/ZDEs are active, not the pivot. Next: find the world-activate/switch call (WOR_*_C that selects the active world after LoadGroup) and compare which world id Dolphin selects.
+
+## 18:50 Re-read of lines 66-163: where the world could be switched
+Ours makes exactly 3 group loads (2510148f, 25100920, 60001c2c) and one FlushList, all from module 809e6xxx before the pile art; no WOR_Load*/CAM_*/MGM_* native runs afterwards. If Dolphin issues a further load/flush after the pile art (alley world), ours never reaches the script that asks for it. Untested: Dolphin-side count of calls to 8016ad28/8016af4c/8016ae2c (log-breakpoints with the Dolphin debugger). Next: set log-breakpoints on those three plus WOR_FlushList in Dolphin and play to the alley; if extra calls appear, the caller address names the script that ours never runs.
