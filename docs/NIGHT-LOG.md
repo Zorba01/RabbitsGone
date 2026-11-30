@@ -236,3 +236,6 @@ With WII_RECOMP_TRACE_CAMOBJ=1 the camera OBJ is a record whose +0 points to a 4
 
 ## Wake-up 01:40: game clock and heap objects
 Dolphin has about 496 object-layout matrices against 14 in ours, but the heap names differ by only about 100 strings (mostly PNJ_Fuyard, PNJ_Roamer): the extra Dolphin memory is the moving crowd, not a missing level. The game clock (TIME globals at r13-26348) advances normally (0 -> 84.8 -> 108.0 s, dt about 0.007, factor 1.0), so timers are not the blocker. The camera object is still never written.
+
+## Wake-up 01:33: only four CAM natives run
+Tally over 240 s of all 16 CAM_*_C natives: only ViewMatrixSet (6400), ViewFocalSet (6400), ViewPosGet (7200) and View2Dto3D (5000) are ever called. No script sets camera position or orientation directly, so the camera pose must come from the camera OBJ being moved by the object system (hierarchy/father or an update step), which never happens in ours.
