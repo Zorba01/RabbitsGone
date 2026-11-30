@@ -368,3 +368,6 @@ The OK click does pass the name entry (screenshot shows the three 'Nytt spel' sl
 
 ## Status check (10:00)
 Audio dry-outs are already explained: they happen when the game itself stalls about 0.5 s loading the cart cutscene, longer than the ring's 200 ms ceiling, so they follow the load speed, not the audio code. The store_watch hook in debug.c is declared but no generated store calls it, so no writer of the pivot position has been seen; a page-protect watch (memory_watch.h) on the pivot's page is the next way to catch one. Dolphin comparison still needs a hand-driven run.
+
+## Camera event and OrientTo never run (10:05)
+Traced CameraEvent_Play, CameraInterpEvent_Play, GetEventObjMatrix_camera, b_GetNextEventPos/Rot_camera, CAM_OrientTo and CAM_OrientToAimSet for 250 s in the stuck scene: none is called even once (tally prints only on a traced call). So no camera event track or orient-to order is active, and the camera is only ever set by CAM_ViewMatrixSet_C from the camera script object. Next: find what in Dolphin starts a camera event or OrientTo at the cart start (needs a Dolphin breakpoint run).
