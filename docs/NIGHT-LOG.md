@@ -305,3 +305,7 @@ Correction to 05:15 entry: that run copied only the exe, not the .wrd, so the tr
 
 ## 05:40 The TrigTest handler is f_c022e468
 Keyed at run time (stuck_trig in debug.c), the stuck trigger is called about 1200 times in 330 s from module code (lr 80971e9c, m0_code + 0x10d440 so m0_code = 0x80864a5c), handler 80a92ec8 = module offset 0x22e468 = f_c022e468. That handler calls SCR_ObjMe (import 601), SCR_MdfMe (663), SCR_ObjMe again, and then f_c022c810, which the profile ranks among the hottest module functions (2.97M runs). So f_c022c810 is the pivot-in-bounding-volume test body. Next: hook c022c810 and c022e468, print its inputs (pivot pos, BV) and the returned r3 for the stuck trigger, and compare with the cart position.
+
+## The pivot test uses ZDE volumes (06:10)
+
+ The stuck trigger handler f_c022e468 calls f_c022c810, which loops over up to 5 type-19 children of an object (OBJ_MDFGet_C), checks MDF_IsApply_C, then ZDE_ZdePosOverlap_C against the position from OBJ_PosGet_C. In 330 s: OBJ_PosGet 320k, MDF_IsApply 19.5k, ZdePosOverlap 19.5k (equal, so every applied volume gets an overlap test). Next: print the overlap result and the position/volume to see if the pivot is simply outside the volume.
