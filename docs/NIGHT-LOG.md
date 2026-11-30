@@ -362,3 +362,6 @@ Added a vtable histogram tool for ours and Dolphin. Ours has 100 vtable kinds at
 
 ## Dolphin stuck on name entry (08:55)
 Two more scripted Dolphin runs stayed at 12 script objects: Dolphin sits on the Swedish name-entry keyboard (OK at the bottom right) and the click script does not get through it. The earlier 335-object reading came from a run that got past it. A hand-driven Dolphin run (or a save with a name already entered in dolphin-user) is needed for the vtable diff.
+
+## Dolphin scripted run, 25 minutes (09:50)
+The OK click does pass the name entry (screenshot shows the three 'Nytt spel' slots), but the scripted run then stays at 12 script objects for the full 25 minutes, so the slot select and the later menus need different clicks. Scripted Dolphin driving is not worth more time; the vtable diff needs a hand-driven Dolphin or a save made once by hand in dolphin-user.
