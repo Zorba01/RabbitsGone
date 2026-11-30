@@ -287,3 +287,6 @@ f_c010e350 is a script state function: with ctx(+16)+5624 = -1 and ctx+1128 != 0
 
 ## 04:05 Trigger descriptor
 ctx+1132 is not a bounding volume but a trigger descriptor: flag 1, type word 0800c2e8, name 'TrigTest_PivotInBV', and only two pointers (+1212 = 80a92ec8, +1260 = 80dc16d0; the latter is near the camera object 80dc0aa0/80e5d440 range), rest zero. So the test compares a pivot of that object against a volume the descriptor names; f_c010d3e8 always answers no. Next: trace f_c010d3e8 (args, result) and read what 80a92ec8 / 80dc16d0 are.
+
+## 04:20 The wait is on SCR triggers
+f_c010d3e8 (called by the polled state function) uses imports 487 = SCR_IsValidTrigger_C and 488 = SCR_CallTrigger_C on the descriptor at ctx+1132: the script waits until its trigger is valid and has been called. Trace of SCR::ResolveTrigger/LoadTrigger/ResetTrigger (80105824/80105780/80105744): each ran 8-11 times at load, so triggers do resolve. SCR::CallTrigger (80117070) ran 3865 times in the first 4000 traced calls, all from 800c183c (the engine's own per-tick pass). Next: read the trigger struct (signal pointer, stock) for the TrigTest_PivotInBV trigger and see whether IsValid (80130d... 801310d8) says no, or the signal never fires (CallEGLTrigger 80116f6c never appeared).
