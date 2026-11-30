@@ -169,6 +169,16 @@ void debug_trace_call(unsigned address) {
     fprintf(stderr, "hashmiss %08x lr %08x\n", cpu.r[3], cpu.lr);
     return;
   }
+  if (getenv("WII_RECOMP_TRACE_CAMOBJ")) {  // Who writes the object the camera script follows.
+    static uint32_t camobj;
+    static long hits[16];
+    if (address == 0x801213d0u) { static uint32_t last; camobj = cpu.r[4]; if (last != camobj) { last = camobj; fprintf(stderr, "camobj now %08x lr %08x\n", camobj, cpu.lr); } return; }
+    if (camobj && (cpu.r[3] == camobj || cpu.r[4] == camobj || cpu.r[5] == camobj)) {
+      long h = hits[address & 15]++;
+      if (h < 6) fprintf(stderr, "camobj %08x written by native %08x lr %08x r4 %08x\n", camobj, address, cpu.lr, cpu.r[4]);
+    }
+    return;
+  }
   static long seen, from = -1;
   if (from < 0) from = getenv("WII_RECOMP_TRACE_FROM") ? atol(getenv("WII_RECOMP_TRACE_FROM")) : 0;
   // WII_RECOMP_TRACE_TALLY=1: no per-call lines, a count of each traced function every ten seconds.
