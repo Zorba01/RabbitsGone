@@ -374,3 +374,6 @@ Traced CameraEvent_Play, CameraInterpEvent_Play, GetEventObjMatrix_camera, b_Get
 
 ## Dolphin name entry, third look (10:30)
 Watched the scripted Dolphin run: the generic clicks of the driver type letters into the name field ('MM', 'LM') and the OK click often misses (the game's pointer sits at the far right of the screen, so the host mouse to Wii pointer mapping is off for this window). ddrive.py clicks were reduced to OK plus the middle slot after 90 s, which did not get past name entry either. Scripted Dolphin driving is abandoned for good; the comparison needs a person at Dolphin.
+
+## Input latency audit (10:40)
+Present path: FIFO by default (vsync on), MAILBOX and IMMEDIATE reachable through the launcher's Vertical sync list or WII_RECOMP_PRESENT, WANTED_SWAP_IMAGES and FRAMES_IN_FLIGHT bound the queue in gx_vulkan_device.c. Nothing obviously wrong; the only cheap latency lever is vsync = mailbox. Not made the default because frame pacing at 60 fps has not been measured with it. A real measurement needs a camera or a click-to-photon test.
