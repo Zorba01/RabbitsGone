@@ -18,9 +18,9 @@ Rabbits Gone turns the game's Wii code into a native Windows program (a static
 recompilation). You bring your own disc image; nothing from the game is in this repository
 or in any release. Developed by **Zorba01**.
 
-> **Status: playable, early.** The launcher, the setup from a disc image, the intro, the
-> hardware check and the game run at about 60 fps. Expect rough edges: see
-> [Known issues](#known-issues).
+> **Status: experimental, not playable yet.** The game starts, shows the intros, the lab
+> and the cutscenes up to the start of the cart ride, but **level 1 does not work**. See
+> [Current status and known issues](#current-status-and-known-issues).
 
 ## Features
 
@@ -100,14 +100,35 @@ Close Steam, open the launcher and press **Add to Steam** on the Library page. I
 Rabbits Gone shortcut with original artwork (found in `assets/steam/`). Restart Steam to
 see it.
 
-## Known issues
+## Current status and known issues
 
-- The game is slow to load the first time (its program is compiled to native code on
-  first start; later starts are faster).
-- Sound can still glitch during heavy moments; the audio buffer setting helps. Reports
-  with `logs\last-run.log` are welcome.
-- Some graphics glitches remain in the space scene of the intro.
-- Gamepad and Wii Remote pointer emulation are lightly tested on this game.
+This is an early, experimental project. Please do not expect a finished game.
+
+**What works**
+
+- The launcher, the setup from your disc image, and starting the game.
+- The intros, the hardware check, the menus, the lab and the cutscenes up to the start of
+  the cart ride, at about 60 fps.
+
+**What does not work**
+
+- **Level 1 is not playable.** The 3D world is not drawn correctly (a night sky and black
+  ground instead of the dim alley), the level's script never starts the ride, and the
+  "Hold A to accelerate" prompt never appears. Dolphin runs the same disc correctly, so the
+  fault is in this port. The search is recorded in [docs/NIGHT-LOG.md](docs/NIGHT-LOG.md).
+- Nothing past the start of level 1 has been seen.
+
+**Other caveats**
+
+- The first start is slow (the game's program is compiled to native code once); later
+  starts are faster.
+- Sound can drop out for a moment when the game stalls while loading.
+- Input can feel late on some machines. Gamepad and Wii Remote pointer emulation are only
+  lightly tested.
+- Some graphics glitches remain, for example in the space scene of the intro.
+- Only the European disc (`RGWX41`) has been tried.
+
+Bug reports with `logs\last-run.log` are welcome, and so is help with level 1.
 
 ## Building from source
 
@@ -126,7 +147,7 @@ See the [changelog](CHANGELOG.md) for what each version changed.
 
 ## Credits and licence
 
-Rabbits Gone is built on **[Wii Recomp](https://github.com/Zontex/wii-recomp)** by Zontex,
+Rabbits Gone is built on **[Wii Recomp](https://github.com/Zontex/wii-recomp)** by Zontex (GPL-3.0),
 and is free software under the **GPL-3.0-or-later** (see [`LICENSE`](LICENSE)). The launcher
 design is inspired by [nebula](https://github.com/keepvaibin/nebula) and
 [NSMBWiicompiled](https://github.com/ral1009/NSMBWiicompiled) (both GPL-3.0), with ideas
