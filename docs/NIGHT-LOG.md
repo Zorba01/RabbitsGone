@@ -564,3 +564,6 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 
 ## Wake-up 03:07: Dolphin input check
 - Dolphin's WiimoteNew.ini maps A to mouse click 0 and the pointer to the cursor, so keyboard-only play is not available; the name-entry OK needs the pointer exactly over the tick (0.88,0.76 of the window) and a click with the pointer already settled. Untried: send two cursor moves (jiggle 1 px) before the click so Dolphin's IR updates, and use Dolphin's 'File > Load State' with a state made once by hand. No code change this wake-up.
+
+## Wake-up 03:11: cursor jiggle on name entry did not work
+- Tried moving the cursor in small steps to the OK tick: in one try the hand ended at the far right edge (x scale ~1.2 off, so the window rect used for clicks is not Dolphin's IR area), in the next the pointer stayed on the keyboard and the scan reported -1 (Dolphin memory not found, i.e. the scan lost the process base after the restart). Scripted Dolphin driving is abandoned: next step is a manual savestate (user) or a pure ours-only trace. Not repeating this route.
