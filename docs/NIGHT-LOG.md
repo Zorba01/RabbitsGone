@@ -549,3 +549,6 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 
 ## Wake-up 02:24: global data diff is noise
 - Diffing the small-data/BSS range 80530000-80700000 (non-pointer words) gives 6510 differing words, but they are counters, RNG/timer values, float jitter and a NAND path string only Dolphin has ('/title/00010000/.../data' at 8058a258): not usable as a lead. Raw global diffing is closed; only behaviour traces (what the world content does per frame) remain. Next: count per-frame calls into object update (SCR::Apply, OBJ update) in the stuck scene vs. a Dolphin run to see which object classes are not updated.
+
+## Wake-up 02:28: script objects have no MEM1 names
+- Script objects (vtable 8052dd38) carry only one MEM1 string pointer (+32), which is a pool variable name, not a script identity; names live in MEM2 so the 337-vs-333 difference cannot be resolved from the MEM1 dumps. A MEM2 dump of Dolphin (dmem.py find_mem2) would be needed, which needs the unreliable scripted driver. Ruled out: MEM1-only comparison of script objects.
