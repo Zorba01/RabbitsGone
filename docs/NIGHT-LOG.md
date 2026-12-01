@@ -555,3 +555,6 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 
 ## Wake-up 02:32: no Dolphin MEM2 data on disk
 - Checked: no Dolphin savestate exists (only game saves slt_*.sav), and dol.bin is MEM1-only. A MEM2 dump of the alley needs a live Dolphin run to the cart start (the ddrive.py scripted run has stalled at 9 script objects before). A hand-made savestate at the alley (F1 in Dolphin) would unblock all MEM2 comparisons: script names, world key and objects. Needs one manual play-through, so it is parked; continuing with ours-only behaviour tracing.
+
+## Wake-up 02:36: Dolphin MEM1+MEM2 dump driver (rabbids-tmp\ddump2.py, outside git)
+- Wrote ddump2.py: launches Dolphin with the copied saves, polls the script-object count and dumps MEM1+MEM2 when it reaches 330. A 300 s run sat at 12 objects (never left the early screens), the same stall as ddrive.py: the synthetic input does not pass the early screens now. Still needs one manual run: start Dolphin by hand, reach the alley, then run a dump-only script (no input) to grab MEM1+MEM2.
