@@ -656,3 +656,6 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 
 ## Wake-up 07:04: read SCR::LoadProcList (f_80111180)
 - It reads a u16 count then per entry (20 bytes) a function ref (f_801109a4 key), optional name string, u16 + flags. It creates no rule-list refs: those come from the routine ending at lr 8011226c (between 80111d90 LoadModel and 80112384 LoadInstance), so the earlier 'rule lists hang off proc lists' reading is wrong; they hang off a model/rule container. Proc-list loading is a plain count-driven loop (no clamp), so a truncated proc list is unlikely. Next: identify the function containing 8011226c (symbol lookup) and log its callers/keys.
+
+## Wake-up 07:08: symbol lookup
+- 8011226c is inside SCR::p_Callback_LoadModel (80111d90): rule lists hang off script MODELS, and 80112600 (instance key requests) is SCR::Load(OBJ*,...) at 801125d4. So only 5 script models carry a rule list; that may be normal (most scripts are plain procs). The rule-list lead is therefore weak; drop it. Next: SCR::Load callers (who instantiates scripts per OBJ) vs Dolphin's expected count is unknown; stay on 'which OBJ should own the map-change script and is it created' (object creation count by type: ZDE 238 vs expected).
