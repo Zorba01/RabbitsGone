@@ -535,3 +535,6 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 
 ## Wake-up 01:54: GetKey caller
 - The caller of WOR_GetKey_C (lr 8092fe48) is module function f_c00cb104 (c00cb3e8 inside it). Next: read it to see what it compares the key against.
+
+## Wake-up 01:58: f_c00cb104 is a menu/scene state machine, not a key compare
+- f_c00cb104 is a big module state machine on a global singleton (import 606; fields +7868 current state, +7872 next state (-1 = none), +7884, +7892, +7900 flag, +7904, +4468/+4472 value, 5107 compare). It sets state 64 when [+4472]==5107 and otherwise tests transitions through f_c00cace0(state). So the thing waiting is a scene/state manager whose next state (+7872) stays -1: it never gets a request to leave the current state. Next: log the singleton's +7868/+7872/+4472 per second in ours, and find who writes +7872 (the state request) - in Dolphin it must be set when the cart intro is done.
