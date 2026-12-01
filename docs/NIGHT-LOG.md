@@ -523,3 +523,6 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 
 ## Wake-up 01:30: no key setter in the ViD slot helpers
 - f_800aec74 is a ViD slot allocator (entries of 164 bytes, f_800ae884 = base + idx*164 + 22520), not the key setter. The page-fault watch in memory_watch.c can catch the first write to the key object's page but does not know the writing guest pc and re-opens the page after one fault. Next: add an env-selected 'writer log' to memory_watch.c's watch_fault (print cpu.lr and the faulting offset when it lies in WII_RECOMP_WATCH_PAGE..+0x1000, then re-protect), aimed at the key object (rd(806d9144+12), 91229384 in ours), to catch each write to the key and its guest caller.
+
+## Wake-up 01:34: writer-log design
+- watch_fault (memory_watch.c:182) only has the faulting offset; cpu.lr is a global so printing it there is possible, but the key object's address is only known at runtime (read from 806d9144+12), so the log needs a runtime arm: in the worgetkey hook (debug.c) call watch_range(keyptr, 4096) once and have watch_fault print cpu.lr plus offset when the page matches. Not built yet; a page also holds other data, so expect noise. Still open.
