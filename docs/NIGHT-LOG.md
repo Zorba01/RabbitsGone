@@ -576,3 +576,11 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 
 ## Wake-up 03:30: found the current-world setter: LoadList_End (f_8009c30c, cold0036/part, offset ~8009c394)
 - WOR_GetKey_C (f_8016be68) is just *(*(ViD+12)+0): ViD+12 points at a world object whose first word is the world id. In LoadList_End (8009c30c) after compacting the list (r3 = list, +16 count, +20.. world pointers): 'if (list nonempty) { if (ViD+12 != 0 || list+8760 != 0) { ViD+12 = list[count-1 (index r4)]; list+8760 = <old r0> } }', i.e. the LAST world in the list becomes the current one, but only when the list-end runs with a non-empty list. Earlier runs showed LoadList_End and FlushWorlds only twice, and world ids 2510148c, b4100dc7, 7b0003c8, 60001c35 each appeared as the key, so each of those lists ended that way. The alley world would need a list whose last member is the alley world; WOR_LoadGroup_C always returns an empty list ('normal'), so the alley world must come through another list/LoadWorld request that never happens. Next: hook LoadList_End (8009c30c, EMIT_TRACE) printing list count and each member's id (rd32(*(member)+0)) for every end, and count the Dolphin side by reading the same list at 806d9144+8812+... not possible; first see in ours which lists end with which members.
+
+## Wake-up 03:34: LoadList_End calls (hook at entry of f_8009c30c, prints list members as ptr/worldid; 420 s run)
+- Only 4 list ends in the whole run, list = ViD object 806d9144 itself (+20 count, +24.. member ptrs; compaction zeroes holes):
+  1. n=3 key 0: 25100de1, b4100dc7, 2510148c
+  2. n=4: b4100dc7, (hole), 25100de1, 7b0003c8
+  3. n=7: b4100dc7, 25100de1, (hole), db009e7b, bd004ca2, 60001c24, 60001c35  -> key becomes 60001c35 (last)
+  4. n=19 (first 12 shown): b4100dc7, 25100de6, 9d0005ae, 25100a7b, 25100405, hole, 1b008720, 370064a7, 9d005d4e, 49010b51, ad00352b ...
+- Nothing after list 4: no 5th list ever ends, so no later group's worlds become current. In Dolphin the alley must be reached by another LoadList_End (after the cart-start trigger or the pile art). Next: what starts a list (LoadList_Do 8009d1a0 / b_LoadList_RegisterWorlds) and what makes it end: log LoadList_Do entries and its pending request count to see whether a request is queued but never ended (stuck loader) in ours.
