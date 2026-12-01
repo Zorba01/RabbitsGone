@@ -552,3 +552,6 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 
 ## Wake-up 02:28: script objects have no MEM1 names
 - Script objects (vtable 8052dd38) carry only one MEM1 string pointer (+32), which is a pool variable name, not a script identity; names live in MEM2 so the 337-vs-333 difference cannot be resolved from the MEM1 dumps. A MEM2 dump of Dolphin (dmem.py find_mem2) would be needed, which needs the unreliable scripted driver. Ruled out: MEM1-only comparison of script objects.
+
+## Wake-up 02:32: no Dolphin MEM2 data on disk
+- Checked: no Dolphin savestate exists (only game saves slt_*.sav), and dol.bin is MEM1-only. A MEM2 dump of the alley needs a live Dolphin run to the cart start (the ddrive.py scripted run has stalled at 9 script objects before). A hand-made savestate at the alley (F1 in Dolphin) would unblock all MEM2 comparisons: script names, world key and objects. Needs one manual play-through, so it is parked; continuing with ours-only behaviour tracing.
