@@ -532,3 +532,6 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 
 ## Wake-up 01:50: writer names
 - The writers seen on the key page are ViD::Render (800a4960, constant noise), TOOarray::Destroy (80064750) and ViD::ModifierApply (8009fa00). None is a key setter, and f_800a4820 is ViD::ResetRenderParams. So the page is shared with render data and the trace did not isolate a key write; the key may be set by a write the page watch missed (the watch re-opens after each fault, and Render writes first). Next: trace statically instead: grep generated code for stores to offset +12 targets read by f_8016be68 is too broad, so instead hook the reader side: read f_8092fe48's caller (the script that calls GetKey) and what it compares the key with.
+
+## Wake-up 01:54: GetKey caller
+- The caller of WOR_GetKey_C (lr 8092fe48) is module function f_c00cb104 (c00cb3e8 inside it). Next: read it to see what it compares the key against.
