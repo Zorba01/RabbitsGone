@@ -127,6 +127,8 @@ void store_watch_hit(uint32_t a, uint32_t v) {
   static int n;
   if (n++ < 40) fprintf(stderr, "storewatch %08x = %08x lr %08x thread %08x at %.2f\n", a, v, cpu.lr, rd32(CURRENT_THREAD), (double)time_base() / 60750.0);
 }
+static uint32_t armed;
+static void keywrite(uint32_t off) { if (((off ^ armed) & 0xfff000u) == 0) { static int w; if (w++ < 60) fprintf(stderr, "keywrite off %08x lr %08x\n", off, cpu.lr); } }
 void debug_trace_call(unsigned address) {
   if (address == 0x801c7d48u || address == 0x80136974u) {  // SCR_New / SCR_TaskAdd_C: who creates script objects, counted per caller.
     static uint32_t key[256]; static long cnt[256]; static int nk; static long total;
@@ -150,7 +152,9 @@ void debug_trace_call(unsigned address) {
   }
   if (address == 0x8016be68u) {  // WOR_GetKey_C: each distinct key once.
     static uint32_t seen[32]; static int sn;
-    uint32_t key = rd32(rd32(rd32(cpu.r[13] - 25900) + 12));
+    extern void (*watch_trace_hook)(uint32_t); extern uint64_t watch_range(uint32_t, uint32_t);
+    uint32_t keyobj = rd32(rd32(cpu.r[13] - 25900) + 12), key = rd32(keyobj);
+    armed = keyobj; watch_trace_hook = keywrite; watch_range(keyobj & ~0xfffu, 4096);
     for (int k = 0; k < sn; k++) if (seen[k] == key) return;
     if (sn < 32) seen[sn++] = key;
     fprintf(stderr, "worgetkey %08x lr %08x at %.2f\n", key, cpu.lr, (double)time_base() / 60750.0);

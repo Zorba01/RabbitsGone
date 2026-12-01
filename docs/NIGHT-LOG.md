@@ -526,3 +526,6 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 
 ## Wake-up 01:34: writer-log design
 - watch_fault (memory_watch.c:182) only has the faulting offset; cpu.lr is a global so printing it there is possible, but the key object's address is only known at runtime (read from 806d9144+12), so the log needs a runtime arm: in the worgetkey hook (debug.c) call watch_range(keyptr, 4096) once and have watch_fault print cpu.lr plus offset when the page matches. Not built yet; a page also holds other data, so expect noise. Still open.
+
+## Wake-up 01:38: write trace on the page of the key object (built: watch_trace_hook in memory_watch.c, keywrite in debug.c, armed from the worgetkey hook)
+- Page writes seen near the key changes: lr 800a49bc (a ViD routine, repeated many times, mostly noise from the same page), 8006477c once before 7b0003c8, 8009fa1c once after 60001c35. 800a49bc is next to f_800a4820 (the ViD register call the world constructor makes), so the key is probably set by the ViD list code in 800a48xx-800a4a00. Next: read f_800a49bc's function and the writer around it; see which condition lets the later worlds skip it.

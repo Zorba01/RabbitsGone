@@ -179,7 +179,9 @@ void watch_start(unsigned long page_bytes) {
   watching = page_counts && busy_until && page_watched && page_held && last_written && streak;
 }
 
+void (*watch_trace_hook)(uint32_t offset);
 int watch_fault(uint64_t offset) {
+  if (watch_trace_hook) watch_trace_hook((uint32_t)offset);
   if (!watching || offset >= WATCH_SPAN || !is_memory((uint32_t)offset)) return 0;
   if (is_held((uint32_t)(offset >> page_shift))) {
     resolve_page((uint32_t)(offset >> page_shift), (uint32_t)offset);
