@@ -546,3 +546,6 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 
 ## Wake-up 02:20: the whole game singleton matches
 - Diffing 9000 bytes of the singleton at 80cdf8f4 between Dolphin's alley dump and ours (stuck scene): 35 words differ, all of them MEM2 string pointers (922fd... vs 92264...). Every state field is equal (+4468 -1, +4472 0x13ed=5101, +4476 5, +7884 0x13ed). So the high-level game state is identical to Dolphin at the alley; ours is NOT in a wrong map. Whatever differs is below it: the 3D world/object content (Dolphin ~496 object matrices vs 14) and the cart/pivot trigger. Next: pick the objects drawn: compare draw counts per frame and the world list of ZDE/objects instantiated in the active world (WOR_* per-world object arrays) between the dumps.
+
+## Wake-up 02:24: global data diff is noise
+- Diffing the small-data/BSS range 80530000-80700000 (non-pointer words) gives 6510 differing words, but they are counters, RNG/timer values, float jitter and a NAND path string only Dolphin has ('/title/00010000/.../data' at 8058a258): not usable as a lead. Raw global diffing is closed; only behaviour traces (what the world content does per frame) remain. Next: count per-frame calls into object update (SCR::Apply, OBJ update) in the stuck scene vs. a Dolphin run to see which object classes are not updated.
