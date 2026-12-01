@@ -520,3 +520,6 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 
 ## Wake-up 01:26: f_80168f30 / f_80168fc4 are not key setters
 - f_80168f30 is the WOR object constructor (three sub-lists at +4/+24/+44, ViD register call f_800a4820 on the ViD object, fields +64..+88 zeroed) and f_80168fc4 its destructor, so neither sets the world key. The key (rd(rd(806d9144+12))) is written elsewhere, probably by the ViD current-world bookkeeping (f_800a4820 and neighbours at 800a48xx, 800ae884, 800aec74 which p_Callback_LoadWorld also calls with the ViD object). Next: read f_800aec74 and f_800ae884 (called with sda-25900 right after the world is built) and see which writes obj+12's target.
+
+## Wake-up 01:30: no key setter in the ViD slot helpers
+- f_800aec74 is a ViD slot allocator (entries of 164 bytes, f_800ae884 = base + idx*164 + 22520), not the key setter. The page-fault watch in memory_watch.c can catch the first write to the key object's page but does not know the writing guest pc and re-opens the page after one fault. Next: add an env-selected 'writer log' to memory_watch.c's watch_fault (print cpu.lr and the faulting offset when it lies in WII_RECOMP_WATCH_PAGE..+0x1000, then re-protect), aimed at the key object (rd(806d9144+12), 91229384 in ours), to catch each write to the key and its guest caller.
