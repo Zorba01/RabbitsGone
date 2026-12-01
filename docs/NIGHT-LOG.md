@@ -558,3 +558,6 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 
 ## Wake-up 02:36: Dolphin MEM1+MEM2 dump driver (rabbids-tmp\ddump2.py, outside git)
 - Wrote ddump2.py: launches Dolphin with the copied saves, polls the script-object count and dumps MEM1+MEM2 when it reaches 330. A 300 s run sat at 12 objects (never left the early screens), the same stall as ddrive.py: the synthetic input does not pass the early screens now. Still needs one manual run: start Dolphin by hand, reach the alley, then run a dump-only script (no input) to grab MEM1+MEM2.
+
+## Wake-up 02:43: Dolphin scripted run, new findings
+- The scripted run stalls on the title (needs A+B: fixed with dctl 'ab') and then on the name entry screen: the OK tick lights once a letter is typed but our synthetic click on OK (0.89,0.76) does not register, because Dolphin's pointer (mouse->IR) lags/clamps and the hand cursor shows at the last typed key. So input never reaches the alley (12 objects). Fix idea: use Dolphin's own save (copy slt_*.sav is already there but the name screen shows anyway, i.e. the game was started with a new profile) or send a keyboard/pad mapping instead of the mouse for A (Dolphin wiimote 'A' bound to a key via the dolphin-user Config). Parked; still needs a manual F1 savestate at the alley.
