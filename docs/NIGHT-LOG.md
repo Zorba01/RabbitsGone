@@ -561,3 +561,6 @@ CallTrigger (80117070) -> f_80117168 runs trig+80 (function pointer) via dispatc
 
 ## Wake-up 02:43: Dolphin scripted run, new findings
 - The scripted run stalls on the title (needs A+B: fixed with dctl 'ab') and then on the name entry screen: the OK tick lights once a letter is typed but our synthetic click on OK (0.89,0.76) does not register, because Dolphin's pointer (mouse->IR) lags/clamps and the hand cursor shows at the last typed key. So input never reaches the alley (12 objects). Fix idea: use Dolphin's own save (copy slt_*.sav is already there but the name screen shows anyway, i.e. the game was started with a new profile) or send a keyboard/pad mapping instead of the mouse for A (Dolphin wiimote 'A' bound to a key via the dolphin-user Config). Parked; still needs a manual F1 savestate at the alley.
+
+## Wake-up 03:07: Dolphin input check
+- Dolphin's WiimoteNew.ini maps A to mouse click 0 and the pointer to the cursor, so keyboard-only play is not available; the name-entry OK needs the pointer exactly over the tick (0.88,0.76 of the window) and a click with the pointer already settled. Untried: send two cursor moves (jiggle 1 px) before the click so Dolphin's IR updates, and use Dolphin's 'File > Load State' with a state made once by hand. No code change this wake-up.
